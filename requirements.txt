@@ -1,0 +1,4 @@
+gradio[mcp]>=5.30
+pyswisseph>=2.10
+youtube-transcript-api>=1.0
+yt-dlp

@@ -1,0 +1,29 @@
+name: Deploy to Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # lets the job request a GitHub OIDC token for Hugging Face
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the hf CLI
+        run: |
+          curl -LsSf https://hf.co/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Upload to the Space
+        env:
+          HF_OIDC_RESOURCE: spaces/dev2180/vedic-mcp-space
+        run: >
+          hf upload dev2180/vedic-mcp-space . .
+          --repo-type=space
+          --exclude ".git/*" --exclude ".github/*"
+          --commit-message "Deploy ${GITHUB_SHA::7} from GitHub Actions"
