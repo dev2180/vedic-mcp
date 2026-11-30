@@ -36,7 +36,7 @@ def redirect_uri() -> str:
 
 
 def _secret() -> bytes:
-    s = os.environ.get("ORCID_CLIENT_SECRET", "")
+    s = os.environ.get("ORCID_CLIENT_SECRET", "").strip()
     if not s:
         raise RuntimeError("ORCID_CLIENT_SECRET is not set")
     return s.encode()
@@ -105,11 +105,21 @@ async def callback(request):
         async with httpx.AsyncClient(timeout=20) as c:
             r = await c.post(ORCID_TOKEN, headers={"Accept": "application/json"}, data={
                 "client_id": os.environ.get("ORCID_CLIENT_ID", "").strip(),
-                "client_secret": os.environ.get("ORCID_CLIENT_SECRET", ""),
+                "client_secret": os.environ.get("ORCID_CLIENT_SECRET", "").strip(),
                 "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri()})
         if r.status_code != 200:
-            return _page(f"<h2>Sign-in failed</h2><p>ORCID refused the code (HTTP {r.status_code}). "
-                         "<a href='/auth/orcid/login'>Try again</a>.</p>", 502)
+            try:
+                body = r.json()
+                why = f"{body.get('error', '')}: {body.get('error_description', '')}"[:160]
+            except ValueError:
+                why = ""
+            hint = ""
+            if r.status_code in (400, 401) and "invalid_client" in why or r.status_code == 401:
+                hint = ("<p>ORCID did not accept this app's client ID and secret. Re-check the "
+                        "<code>ORCID_CLIENT_SECRET</code> Space secret against ORCID Developer Tools.</p>")
+            return _page(f"<h2>Sign-in failed</h2><p>ORCID refused the code (HTTP {r.status_code}"
+                         f"{': ' + html.escape(why) if why.strip(': ') else ''}).</p>{hint}"
+                         "<p><a href='/auth/orcid/login'>Try again</a>.</p>", 502)
         orcid = str(r.json().get("orcid", ""))
     except Exception as exc:  # noqa: BLE001
         return _page(f"<h2>Sign-in failed</h2><p>Could not reach ORCID ({type(exc).__name__}).</p>", 502)
