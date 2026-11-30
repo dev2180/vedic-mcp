@@ -253,65 +253,68 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
 
 
 # ------------------------------------------------------------- account tools
-def save_profile(token: str, natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
-                 label: str = "", place: str = "") -> str:
-    """Save the user's birth details to their account so later calls need only the token. Needs the
-    private token from signing in with ORCID on the Account tab of the Space.
+
+def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
+                 label: str = "", place: str = "", token: str = "", request: gr.Request = None) -> str:
+    """Save the user's birth details to their account so later calls need nothing else. Works for a
+    signed-in connector, or with the private token from the Account tab.
 
     Args:
-        token: Private token from the Account tab sign-in.
         natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         label: Optional short name for this profile.
         place: Optional birth place text.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
         import account
-        return account.save_profile(token, natal_datetime_iso, natal_latitude, natal_longitude, label, place)
+        return account.save_profile(natal_datetime_iso, natal_latitude, natal_longitude, label, place,
+                                    token=token, request=request)
     return _run(go)
 
 
-def my_profile(token: str) -> str:
+def my_profile(token: str = "", request: gr.Request = None) -> str:
     """Show the saved birth details and how far the saved update feed has been computed.
 
     Args:
-        token: Private token from the Account tab sign-in.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
         import account
-        return account.my_profile(token)
+        return account.my_profile(token, request=request)
     return _run(go)
 
 
-def my_updates(token: str, horizon_days: int = 30, include_stored: bool = False, reset: bool = False) -> str:
+def my_updates(token: str = "", horizon_days: int = 30, include_stored: bool = False, reset: bool = False,
+               request: gr.Request = None) -> str:
     """Moon and planet events (sign changes, nakshatra and tithi changes, stations) for the saved
     profile, returning ONLY what is new since the last call, so repeat calls are small. Computed
     locally from the ephemeris; do not search the web for transits. Use include_stored to also get
     the still-upcoming events returned earlier.
 
     Args:
-        token: Private token from the Account tab sign-in.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
         horizon_days: How far ahead to cover, 1-90 days.
         include_stored: Also return earlier-saved events that have not happened yet.
         reset: Forget the saved progress and recompute the whole horizon.
     """
     def go():
         import account
-        return account.my_updates(token, horizon_days, include_stored, reset)
+        return account.my_updates(token, horizon_days, include_stored, reset, request=request)
     return _run(go)
 
 
-def forget_me(token: str, confirm: str = "") -> str:
-    """Erase the saved profile, caches and sign-in for this token. Pass confirm="DELETE" to proceed.
+def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) -> str:
+    """Erase the saved profile, caches and sign-in for this account. Pass confirm="DELETE" to proceed.
 
     Args:
-        token: Private token from the Account tab sign-in.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
         confirm: Must be exactly DELETE.
     """
     def go():
         import account
-        return account.forget_me(token, confirm)
+        return account.forget_me(token, confirm, request=request)
     return _run(go)
 
 
@@ -324,6 +327,8 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
 def _inputs(fn):
     comps = []
     for p in inspect.signature(fn).parameters.values():
+        if p.name == "request":
+            continue
         default = DEFAULTS.get(p.name, None if p.default is inspect.Parameter.empty else p.default)
         if p.name == "token":
             comps.append(gr.Textbox(label=p.name, value="", type="password"))

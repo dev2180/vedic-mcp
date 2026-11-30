@@ -104,4 +104,27 @@ def delete_user(orcid: str) -> None:
     """Remove everything stored for this person (profile and caches cascade by hand, then the user)."""
     _req("DELETE", "vedic_computed", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
     _req("DELETE", "vedic_profiles", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
+    _req("DELETE", "vedic_refresh", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
     _req("DELETE", "vedic_users", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
+
+
+# ---------------------------------------------------- connector sign-in
+def ensure_user(orcid: str) -> None:
+    """Create the user row if missing; never touches an existing private token."""
+    _req("POST", "vedic_users", {"on_conflict": "orcid"}, {"orcid": orcid},
+         "resolution=ignore-duplicates,return=minimal")
+
+
+def add_refresh(token_hash: str, orcid: str, client_id: str, expires_at: str) -> None:
+    _req("POST", "vedic_refresh", None, {"token_hash": token_hash, "orcid": orcid,
+                                         "client_id": client_id, "expires_at": expires_at}, "return=minimal")
+
+
+def take_refresh(token_hash: str) -> dict | None:
+    """Atomically delete and return a refresh token row (single use, so it rotates)."""
+    rows = _req("DELETE", "vedic_refresh", {"token_hash": f"eq.{token_hash}"}, prefer="return=representation")
+    if not rows:
+        return None
+    # opportunistic cleanup of expired rows
+    _req("DELETE", "vedic_refresh", {"expires_at": f"lt.{_now()}"}, prefer="return=minimal")
+    return rows[0]

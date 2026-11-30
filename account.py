@@ -89,18 +89,8 @@ async def login(request):
     return resp
 
 
-async def callback(request):
-    q = request.query_params
-    if q.get("error"):
-        return _page(f"<h2>Sign-in cancelled</h2><p>ORCID said: {html.escape(q.get('error', '')[:80])}.</p>", 400)
-    code, state = q.get("code", ""), q.get("state", "")
-    try:
-        ok = bool(code) and check_state(state, request.cookies.get(COOKIE, ""))
-    except Exception:  # noqa: BLE001
-        ok = False
-    if not ok:
-        return _page("<h2>Sign-in failed</h2><p>The sign-in link expired or did not match this browser. "
-                     "<a href='/auth/orcid/login'>Try again</a>.</p>", 400)
+async def _exchange(code: str):
+    """Trade an ORCID code for the user's iD. Returns (orcid, None) or (None, error_response)."""
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             r = await c.post(ORCID_TOKEN, headers={"Accept": "application/json"}, data={
@@ -117,14 +107,43 @@ async def callback(request):
             if r.status_code in (400, 401) and "invalid_client" in why or r.status_code == 401:
                 hint = ("<p>ORCID did not accept this app's client ID and secret. Re-check the "
                         "<code>ORCID_CLIENT_SECRET</code> Space secret against ORCID Developer Tools.</p>")
-            return _page(f"<h2>Sign-in failed</h2><p>ORCID refused the code (HTTP {r.status_code}"
-                         f"{': ' + html.escape(why) if why.strip(': ') else ''}).</p>{hint}"
-                         "<p><a href='/auth/orcid/login'>Try again</a>.</p>", 502)
+            return None, _page(f"<h2>Sign-in failed</h2><p>ORCID refused the code (HTTP {r.status_code}"
+                               f"{': ' + html.escape(why) if why.strip(': ') else ''}).</p>{hint}"
+                               "<p>Start the sign-in again.</p>", 502)
         orcid = str(r.json().get("orcid", ""))
     except Exception as exc:  # noqa: BLE001
-        return _page(f"<h2>Sign-in failed</h2><p>Could not reach ORCID ({type(exc).__name__}).</p>", 502)
+        return None, _page(f"<h2>Sign-in failed</h2><p>Could not reach ORCID ({type(exc).__name__}).</p>", 502)
     if not ORCID_RE.match(orcid):
-        return _page("<h2>Sign-in failed</h2><p>ORCID did not return an iD.</p>", 502)
+        return None, _page("<h2>Sign-in failed</h2><p>ORCID did not return an iD.</p>", 502)
+    return orcid, None
+
+
+async def callback(request):
+    q = request.query_params
+    state = q.get("state", "")
+    if state.startswith("oauth."):  # a connector (Claude/ChatGPT) sign-in, handled in oauth.py
+        import oauth
+        pend = oauth.open_pending(state, request.cookies.get(COOKIE, ""))
+        if not pend:
+            return _page("<h2>Sign-in failed</h2><p>The sign-in expired or did not match this browser. "
+                         "Start again from the connector.</p>", 400)
+        if q.get("error") or not q.get("code"):
+            return oauth._redirect(pend["ru"], {"error": "access_denied", "state": pend["st"], "iss": oauth.base()}, True)
+        orcid, bad = await _exchange(q["code"])
+        return bad or oauth.consent_page(orcid, pend)
+    if q.get("error"):
+        return _page(f"<h2>Sign-in cancelled</h2><p>ORCID said: {html.escape(q.get('error', '')[:80])}.</p>", 400)
+    code = q.get("code", "")
+    try:
+        ok = bool(code) and check_state(state, request.cookies.get(COOKIE, ""))
+    except Exception:  # noqa: BLE001
+        ok = False
+    if not ok:
+        return _page("<h2>Sign-in failed</h2><p>The sign-in link expired or did not match this browser. "
+                     "<a href='/auth/orcid/login'>Try again</a>.</p>", 400)
+    orcid, bad = await _exchange(code)
+    if bad:
+        return bad
     token = "vmcp_" + secrets.token_urlsafe(32)
     try:
         storage.set_user_token(orcid, token)
@@ -163,16 +182,18 @@ def ui() -> None:
 
 
 # ------------------------------------------------------------------ tools
-def _who(token: str) -> str:
-    return storage.orcid_for_token(token)
+def _who(token: str = "", request=None) -> str:
+    """Signed-in identity from the connector (verified by the gate) or, failing that, the pasted token."""
+    import oauth
+    return oauth.identity_from_request(request) or storage.orcid_for_token(token)
 
 
-def save_profile(token: str, natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
-                 label: str = "", place: str = "") -> dict:
+def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
+                 label: str = "", place: str = "", token: str = "", request=None) -> dict:
     core._parse_dt(natal_datetime_iso)  # raises a clear error if the offset is missing
     if not (-90 <= float(natal_latitude) <= 90 and -180 <= float(natal_longitude) <= 180):
         raise ValueError("latitude must be -90..90 and longitude -180..180")
-    orcid = _who(token)
+    orcid = _who(token, request)
     row = storage.save_profile(orcid, label[:80], natal_datetime_iso, float(natal_latitude),
                                float(natal_longitude), place[:120])
     storage.clear_computed(orcid)  # cached results belonged to the old birth details
@@ -180,8 +201,8 @@ def save_profile(token: str, natal_datetime_iso: str, natal_latitude: float, nat
             ("label", "birth_iso", "latitude", "longitude", "place")}}
 
 
-def my_profile(token: str) -> dict:
-    orcid = _who(token)
+def my_profile(token: str = "", request=None) -> dict:
+    orcid = _who(token, request)
     prof = storage.get_profile(orcid)
     feed = storage.get_computed(orcid, "feed")
     return {"orcid": orcid, "profile": prof,
@@ -189,8 +210,8 @@ def my_profile(token: str) -> dict:
             "note": None if prof else "No profile saved yet: call save_profile."}
 
 
-def forget_me(token: str, confirm: str = "") -> dict:
-    orcid = _who(token)
+def forget_me(token: str = "", confirm: str = "", request=None) -> dict:
+    orcid = _who(token, request)
     if confirm != "DELETE":
         return {"deleted": False, "note": 'Pass confirm="DELETE" to erase your profile, caches and sign-in.'}
     storage.delete_user(orcid)
@@ -201,10 +222,11 @@ def _today_ist() -> datetime:
     return datetime.now(timezone(timedelta(hours=5, minutes=30))).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def my_updates(token: str, horizon_days: int = 30, include_stored: bool = False, reset: bool = False) -> dict:
+def my_updates(token: str = "", horizon_days: int = 30, include_stored: bool = False, reset: bool = False,
+               request=None) -> dict:
     """Moon and planet events from your saved profile, returning only what is new since the last call."""
     import forecast
-    orcid = _who(token)
+    orcid = _who(token, request)
     prof = storage.get_profile(orcid)
     if not prof:
         raise ValueError("No profile saved yet: call save_profile first.")

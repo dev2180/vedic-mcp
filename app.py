@@ -127,4 +127,9 @@ if __name__ == "__main__":
         account.attach(demo.app)
     except Exception as exc:  # noqa: BLE001
         print(f"account routes not attached: {exc}")
+    try:  # connector sign-in (OAuth) and the /mcp gate; the public /gradio_api/mcp/ stays untouched
+        import oauth
+        oauth.attach(demo.app)
+    except Exception as exc:  # noqa: BLE001
+        print(f"oauth routes not attached: {exc}")
     demo.block_thread()
