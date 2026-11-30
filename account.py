@@ -61,14 +61,47 @@ def check_state(state: str, nonce_cookie: str) -> bool:
 
 
 # ------------------------------------------------------------------ pages
+_CSS = """
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.2rem;
+font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#ece9ff;line-height:1.55;
+background:radial-gradient(1200px 600px at 20% -10%,#3b2a8c55,transparent),radial-gradient(900px 500px at 110% 110%,#7a2fb455,transparent),#0d0b1e}
+.card{width:100%;max-width:27rem;background:linear-gradient(180deg,#1a1640,#14112f);border:1px solid #3a3470;
+border-radius:20px;padding:1.6rem 1.5rem 1.3rem;box-shadow:0 20px 60px #0008}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:.02em;color:#c9bfff;margin-bottom:1.1rem}
+.brand i{font-style:normal;font-size:1.5rem}
+h2{font-size:1.45rem;line-height:1.25;margin:.1rem 0 .7rem;color:#fff}
+p{margin:.5rem 0;color:#cfc9f3}
+code{background:#0d0b1e;border:1px solid #3a3470;border-radius:6px;padding:.05rem .4rem;font-size:.9em;color:#e6e0ff}
+.chip{display:inline-flex;align-items:center;gap:.5rem;background:#0d0b1e;border:1px solid #3a3470;border-radius:999px;
+padding:.35rem .8rem;font-size:.95rem;margin:.2rem 0 .9rem;color:#fff}
+.chip:before{content:"";width:.7rem;height:.7rem;border-radius:50%;background:#a6ce39}
+.who{color:#9d95d6;font-size:.9rem;margin:.9rem 0 .3rem}
+.perm{list-style:none;padding:0;margin:.3rem 0 1.2rem}
+.perm li{display:flex;gap:.6rem;padding:.5rem 0;border-top:1px solid #2a2558;color:#e3defa}
+.perm li:first-child{border-top:0}
+.perm li:before{content:"✓";color:#8ef0b0;font-weight:700}
+.btns{display:flex;gap:.7rem}
+button,.btn{flex:1;font:inherit;font-weight:650;border-radius:12px;padding:.85rem 1rem;cursor:pointer;text-align:center;
+text-decoration:none;display:block;border:1px solid transparent}
+.primary{background:linear-gradient(90deg,#7c5cff,#a855f7);color:#fff}
+.primary:hover{filter:brightness(1.1)}
+.ghost{background:transparent;color:#cfc9f3;border-color:#4a4390}
+.ghost:hover{background:#221d4d}
+.fine{color:#8f88c8;font-size:.82rem;margin:1rem 0 0;text-align:center}
+.token{background:#0d0b1e;border:1px dashed #5a50b0;border-radius:12px;padding:.9rem;overflow-x:auto;
+user-select:all;font-size:.85rem;color:#e6e0ff;word-break:break-all;white-space:pre-wrap}
+.warn{background:#2a1d12;border:1px solid #6b4a1f;border-radius:12px;padding:.7rem .9rem;color:#f3d9b0;font-size:.9rem}
+a{color:#b9a8ff}
+"""
 _PAGE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-         "<title>Vedic MCP sign-in</title><body style='font-family:system-ui;background:#111;color:#eee;"
-         "max-width:34rem;margin:2rem auto;padding:0 1rem;line-height:1.5'>{}</body>")
+         "<title>Vedic MCP</title><style>" + _CSS + "</style><body><main class=card>"
+         "<div class=brand><i>&#129680;</i><span>Vedic MCP</span></div>@@CONTENT@@</main></body>")
 
 
 def _page(inner: str, status: int = 200):
     from starlette.responses import HTMLResponse
-    return HTMLResponse(_PAGE.format(inner), status_code=status,
+    return HTMLResponse(_PAGE.replace("@@CONTENT@@", inner), status_code=status,
                         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
@@ -150,20 +183,21 @@ async def callback(request):
     except Exception as exc:  # noqa: BLE001
         return _page(f"<h2>Signed in, but saving failed</h2><p>{html.escape(str(exc))}</p>", 502)
     resp = _page(
-        f"<h2>Signed in</h2><p>ORCID iD <b>{html.escape(orcid)}</b></p>"
-        "<p>Your private token (shown once; signing in again replaces it):</p>"
-        f"<pre style='background:#222;padding:.8rem;overflow-x:auto;user-select:all'>{html.escape(token)}</pre>"
-        "<p>Give it to an AI as the <code>token</code> argument of <code>save_profile</code>, "
-        "<code>my_profile</code> and <code>my_updates</code>. Anyone with it can read your saved data, "
-        "so do not share it.</p>")
+        f"<h2>Signed in</h2><div class=chip>{html.escape(orcid)}</div>"
+        "<p>Your private token. It is shown once, and signing in again replaces it:</p>"
+        f"<div class=token>{html.escape(token)}</div>"
+        "<p class=fine style='text-align:left'>Only needed for clients that cannot sign in themselves. "
+        "Paste it as the <code>token</code> argument of <code>my_updates</code> or <code>save_profile</code>.</p>"
+        "<div class=warn>Anyone with this token can read your saved data. Do not share it.</div>")
     resp.delete_cookie(COOKIE)
     return resp
 
 
 async def landing(request):
-    return _page("<h2>Vedic MCP account</h2><p>Sign in with your ORCID iD to save your birth details and "
-                 "get a private token for the AI tools.</p>"
-                 "<p><a style='color:#9cf' href='/auth/orcid/login'>Sign in with ORCID</a></p>")
+    return _page("<h2>Your Vedic MCP account</h2><p>Sign in with your ORCID iD to save your birth details and "
+                 "use them from Claude, ChatGPT or any MCP client.</p>"
+                 "<p><a class='btn primary' href='/auth/orcid/login'>Sign in with ORCID</a></p>"
+                 "<p class=fine>To connect Claude or ChatGPT, add the connector URL and sign in there instead.</p>")
 
 
 def attach(app) -> None:

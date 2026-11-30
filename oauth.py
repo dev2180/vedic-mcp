@@ -170,7 +170,7 @@ async def register(request):
 
 # ---------------------------------------------------------------- authorize
 def _error_page(msg: str, status: int = 400):
-    return account._page(f"<h2>Cannot continue</h2><p>{html.escape(msg)}</p>", status)
+    return account._page(f"<h2>Cannot continue</h2><p>{html.escape(msg)}</p><p class=fine>Go back to the connector and start again.</p>", status)
 
 
 async def authorize(request):
@@ -221,15 +221,20 @@ def open_pending(state: str, nonce_cookie: str) -> dict | None:
 def consent_page(orcid: str, pend: dict):
     ticket = seal("consent", {**pend, "o": orcid}, 600)
     host = html.escape(urlparse(pend["ru"]).netloc)
+    name = html.escape(pend["cn"])
     return account._page(
-        f"<h2>Allow access?</h2><p><b>{html.escape(pend['cn'])}</b> (returns to <code>{host}</code>) wants to "
-        f"use your Vedic MCP account for ORCID iD <b>{html.escape(orcid)}</b>: read and save your birth details "
-        "and run the chart tools as you.</p>"
+        f"<h2>Connect {name}?</h2>"
+        f"<p class=who>Signing in as</p><div class=chip>{html.escape(orcid)}</div>"
+        f"<p><b>{name}</b> will be able to:</p>"
+        "<ul class=perm><li>Save and read your birth details</li>"
+        "<li>Run the chart, dasha and transit tools for you</li>"
+        "<li>Keep your updates feed up to date</li></ul>"
         "<form method=post action='/oauth/approve'>"
         f"<input type=hidden name=ticket value='{html.escape(ticket)}'>"
-        "<button name=decision value=approve style='padding:.7rem 1.4rem;font-size:1rem;margin-right:.6rem'>Allow</button>"
-        "<button name=decision value=deny style='padding:.7rem 1.4rem;font-size:1rem'>Deny</button></form>"
-        "<p style='color:#999'>Only allow connectors you just added yourself.</p>")
+        "<div class=btns><button class=ghost name=decision value=deny>Deny</button>"
+        "<button class=primary name=decision value=approve>Allow</button></div></form>"
+        f"<p class=fine>You will return to <code>{host}</code>. Only allow connectors you just added yourself. "
+        "You can revoke access any time by removing the connector.</p>")
 
 
 async def approve(request):
