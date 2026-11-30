@@ -107,6 +107,20 @@ with gr.Blocks(title="Vedic MCP", **_BLOCKS_KW) as demo:
         with gr.Tab("API tools"):
             api_tools.build()
 
+        with gr.Tab("Account"):
+            try:
+                import account
+                account.ui()
+            except Exception as exc:  # noqa: BLE001 - the account tab must never break the app
+                gr.Markdown(f"Account features unavailable: {exc}")
+
 
 if __name__ == "__main__":
-    demo.launch(mcp_server=True, **({"css": CSS, "head": HEAD} if _LAUNCH_TAKES_CSS else {}))
+    _kw = {"css": CSS, "head": HEAD} if _LAUNCH_TAKES_CSS else {}
+    demo.launch(mcp_server=True, prevent_thread_lock=True, **_kw)
+    try:  # sign-in pages; if this fails the rest of the app keeps running
+        import account
+        account.attach(demo.app)
+    except Exception as exc:  # noqa: BLE001
+        print(f"account routes not attached: {exc}")
+    demo.block_thread()

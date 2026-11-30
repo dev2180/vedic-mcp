@@ -252,16 +252,84 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
 
 
 
+# ------------------------------------------------------------- account tools
+def save_profile(token: str, natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
+                 label: str = "", place: str = "") -> str:
+    """Save the user's birth details to their account so later calls need only the token. Needs the
+    private token from signing in with ORCID on the Account tab of the Space.
+
+    Args:
+        token: Private token from the Account tab sign-in.
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_latitude: Birth latitude in decimal degrees.
+        natal_longitude: Birth longitude in decimal degrees.
+        label: Optional short name for this profile.
+        place: Optional birth place text.
+    """
+    def go():
+        import account
+        return account.save_profile(token, natal_datetime_iso, natal_latitude, natal_longitude, label, place)
+    return _run(go)
+
+
+def my_profile(token: str) -> str:
+    """Show the saved birth details and how far the saved update feed has been computed.
+
+    Args:
+        token: Private token from the Account tab sign-in.
+    """
+    def go():
+        import account
+        return account.my_profile(token)
+    return _run(go)
+
+
+def my_updates(token: str, horizon_days: int = 30, include_stored: bool = False, reset: bool = False) -> str:
+    """Moon and planet events (sign changes, nakshatra and tithi changes, stations) for the saved
+    profile, returning ONLY what is new since the last call, so repeat calls are small. Computed
+    locally from the ephemeris; do not search the web for transits. Use include_stored to also get
+    the still-upcoming events returned earlier.
+
+    Args:
+        token: Private token from the Account tab sign-in.
+        horizon_days: How far ahead to cover, 1-90 days.
+        include_stored: Also return earlier-saved events that have not happened yet.
+        reset: Forget the saved progress and recompute the whole horizon.
+    """
+    def go():
+        import account
+        return account.my_updates(token, horizon_days, include_stored, reset)
+    return _run(go)
+
+
+def forget_me(token: str, confirm: str = "") -> str:
+    """Erase the saved profile, caches and sign-in for this token. Pass confirm="DELETE" to proceed.
+
+    Args:
+        token: Private token from the Account tab sign-in.
+        confirm: Must be exactly DELETE.
+    """
+    def go():
+        import account
+        return account.forget_me(token, confirm)
+    return _run(go)
+
+
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
-         moon_forecast, transit_events, transit_series, dasha_timeline]
+         moon_forecast, transit_events, transit_series, dasha_timeline,
+         save_profile, my_profile, my_updates, forget_me]
 
 
 def _inputs(fn):
     comps = []
     for p in inspect.signature(fn).parameters.values():
         default = DEFAULTS.get(p.name, None if p.default is inspect.Parameter.empty else p.default)
-        if p.annotation is int:
+        if p.name == "token":
+            comps.append(gr.Textbox(label=p.name, value="", type="password"))
+        elif p.annotation is bool:
+            comps.append(gr.Checkbox(label=p.name, value=bool(default)))
+        elif p.annotation is int:
             comps.append(gr.Number(label=p.name, value=default, precision=0))
         elif p.annotation is float and p.name in DEFAULTS:
             comps.append(gr.Number(label=p.name, value=default))
@@ -272,10 +340,39 @@ def _inputs(fn):
     return comps
 
 
+def _blurb(fn) -> str:
+    """Docstring summary (before Args:) cut to about two sentences so the form stays compact."""
+    text = " ".join((fn.__doc__ or "").split("Args:")[0].split())
+    if len(text) <= 240:
+        return text
+    cut = text[:240]
+    end = cut.rfind(". ")
+    return cut[:end + 1] if end > 60 else cut.rsplit(" ", 1)[0] + "..."
+
+
+def _flag_kw() -> dict:
+    params = inspect.signature(gr.Interface.__init__).parameters
+    if "flagging_mode" in params:
+        return {"flagging_mode": "never"}
+    return {"allow_flagging": "never"} if "allow_flagging" in params else {}
+
+
 def build():
-    """Create one gr.Interface per tool inside the current Blocks context."""
+    """One tool picker + one form at a time (every tool is still registered for MCP/API)."""
+    gr.Markdown("Pick a tool, fill the fields, press **Run**. Birth details are pre-filled with the "
+                "defaults. These are the same tools AI assistants call over MCP.")
+    picker = gr.Dropdown(label="Tool", choices=[fn.__name__ for fn in TOOLS], value=TOOLS[0].__name__,
+                         interactive=True, filterable=False)
+    panels = {}
     for fn in TOOLS:
         try:
-            gr.Interface(fn, _inputs(fn), gr.Code(language="json"), api_name=fn.__name__)
+            with gr.Column(visible=fn is TOOLS[0]) as col:
+                gr.Markdown(f"### {fn.__name__}\n{_blurb(fn)}")
+                gr.Interface(fn, _inputs(fn), gr.Code(language="json", label="Result", lines=10, max_lines=40),
+                             api_name=fn.__name__, submit_btn="Run", clear_btn=None, **_flag_kw())
+            panels[fn.__name__] = col
         except Exception as exc:  # noqa: BLE001 - one bad tool must not block the others
             gr.Markdown(f"**{fn.__name__}** unavailable: {exc}")
+    names = list(panels)
+    picker.change(lambda v: [gr.update(visible=(n == v)) for n in names], picker,
+                  [panels[n] for n in names], api_name=False)
