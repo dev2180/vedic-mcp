@@ -117,6 +117,9 @@ with gr.Blocks(title="Vedic MCP", **_BLOCKS_KW) as demo:
 
 if __name__ == "__main__":
     _kw = {"css": CSS, "head": HEAD} if _LAUNCH_TAKES_CSS else {}
+    # Spaces default to SSR, where a Node front-end answers unknown paths (/auth/...) before Python sees them.
+    if "ssr_mode" in inspect.signature(gr.Blocks.launch).parameters:
+        _kw["ssr_mode"] = False
     demo.launch(mcp_server=True, prevent_thread_lock=True, **_kw)
     try:  # sign-in pages; if this fails the rest of the app keeps running
         import account
