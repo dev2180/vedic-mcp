@@ -61,42 +61,96 @@ def check_state(state: str, nonce_cookie: str) -> bool:
 
 
 # ------------------------------------------------------------------ pages
+_RASHI = "♈︎♉︎♊︎♋︎♌︎♍︎♎︎♏︎♐︎♑︎♒︎♓︎"
+
+
+def _sky() -> str:
+    """Decorative backdrop: a slowly turning zodiac wheel with the nine grahas orbiting."""
+    glyphs = "".join(f"<b style='--i:{i}'>{g}</b>" for i, g in enumerate(_RASHI.replace("︎", "︎|").split("|")[:12]))
+    rings = ("<svg viewBox='-500 -500 1000 1000' aria-hidden=true>"
+             "<defs><radialGradient id=g><stop offset=0 stop-color='#ffd98a' stop-opacity=.55 />"
+             "<stop offset=1 stop-color='#ffd98a' stop-opacity=0 /></radialGradient></defs>"
+             "<circle r=120 fill='url(#g)' />"
+             + "".join(f"<circle r={r} fill=none stroke='#e9c46a' stroke-opacity={o} stroke-width={w} />"
+                       for r, o, w in ((470, .5, 1.5), (430, .25, 1), (330, .3, 1), (240, .22, 1), (150, .3, 1)))
+             + "".join(f"<line x1=0 y1=-470 x2=0 y2=-330 stroke='#e9c46a' stroke-opacity=.28 "
+                       f"transform='rotate({k * 30})' />" for k in range(12))
+             + "<g class=o1><circle cx=0 cy=-150 r=7 fill='#ffe9a8' /><circle cx=150 cy=0 r=5 fill='#cfd8ff' />"
+               "<circle cx=-106 cy=106 r=5 fill='#ff7a6b' /></g>"
+               "<g class=o2><circle cx=0 cy=-240 r=6 fill='#7be0b0' /><circle cx=240 cy=0 r=8 fill='#ffd24d' />"
+               "<circle cx=-170 cy=170 r=6 fill='#ff9ad5' /></g>"
+               "<g class=o3><circle cx=0 cy=-330 r=7 fill='#8aa4ff' /><circle cx=330 cy=0 r=5 fill='#9aa0b4' />"
+               "<circle cx=-233 cy=233 r=5 fill='#b7a58a' /></g></svg>")
+    return f"<div class=sky><div class=wheel>{rings}<div class=glyphs>{glyphs}</div></div><div class=stars></div></div>"
+
+
 _CSS = """
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.2rem;
-font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#ece9ff;line-height:1.55;
-background:radial-gradient(1200px 600px at 20% -10%,#3b2a8c55,transparent),radial-gradient(900px 500px at 110% 110%,#7a2fb455,transparent),#0d0b1e}
-.card{width:100%;max-width:27rem;background:linear-gradient(180deg,#1a1640,#14112f);border:1px solid #3a3470;
-border-radius:20px;padding:1.6rem 1.5rem 1.3rem;box-shadow:0 20px 60px #0008}
-.brand{display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:.02em;color:#c9bfff;margin-bottom:1.1rem}
-.brand i{font-style:normal;font-size:1.5rem}
-h2{font-size:1.45rem;line-height:1.25;margin:.1rem 0 .7rem;color:#fff}
-p{margin:.5rem 0;color:#cfc9f3}
-code{background:#0d0b1e;border:1px solid #3a3470;border-radius:6px;padding:.05rem .4rem;font-size:.9em;color:#e6e0ff}
-.chip{display:inline-flex;align-items:center;gap:.5rem;background:#0d0b1e;border:1px solid #3a3470;border-radius:999px;
-padding:.35rem .8rem;font-size:.95rem;margin:.2rem 0 .9rem;color:#fff}
-.chip:before{content:"";width:.7rem;height:.7rem;border-radius:50%;background:#a6ce39}
-.who{color:#9d95d6;font-size:.9rem;margin:.9rem 0 .3rem}
-.perm{list-style:none;padding:0;margin:.3rem 0 1.2rem}
-.perm li{display:flex;gap:.6rem;padding:.5rem 0;border-top:1px solid #2a2558;color:#e3defa}
+html{background:#070614}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.2rem;position:relative;
+overflow-x:hidden;color:#efe9ff;line-height:1.6;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+background:radial-gradient(900px 600px at 50% 40%,#2a1a5e 0%,#120c33 55%,#070614 100%)}
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.stars{position:absolute;inset:0;opacity:.9;background-image:
+radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#ffe9b8,transparent),
+radial-gradient(1.5px 1.5px at 30% 72%,#fff,transparent),radial-gradient(1px 1px at 88% 66%,#cfe0ff,transparent),
+radial-gradient(1px 1px at 55% 90%,#fff,transparent),radial-gradient(1.3px 1.3px at 6% 52%,#ffe9b8,transparent),
+radial-gradient(1px 1px at 66% 36%,#fff,transparent),radial-gradient(1px 1px at 44% 8%,#cfe0ff,transparent),
+radial-gradient(1.2px 1.2px at 94% 90%,#fff,transparent),radial-gradient(1px 1px at 20% 92%,#ffe9b8,transparent);
+animation:tw 6s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.55}to{opacity:1}}
+.wheel{position:absolute;left:50%;top:50%;width:max(130vmin,760px);height:max(130vmin,760px);margin:calc(max(130vmin,760px)/-2) 0 0 calc(max(130vmin,760px)/-2);
+opacity:.8;filter:drop-shadow(0 0 14px #e9c46a55);animation:spin 240s linear infinite}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%}
+.o1{animation:spin 40s linear infinite;transform-origin:0 0}.o2{animation:spin 90s linear infinite reverse;transform-origin:0 0}
+.o3{animation:spin 160s linear infinite;transform-origin:0 0}
+.glyphs b{position:absolute;left:50%;top:50%;font-weight:400;font-size:clamp(1.4rem,4vmin,2.6rem);color:#f4d98a;text-shadow:0 0 12px #e9c46a88;
+width:2rem;height:2rem;margin:-1rem;text-align:center;line-height:2rem;
+transform:rotate(calc(var(--i)*30deg + 15deg)) translateY(calc(max(130vmin,760px)*-.4)) rotate(calc(var(--i)*-30deg - 15deg))}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{position:relative;width:100%;max-width:27rem;padding:1.9rem 1.6rem 1.4rem;border-radius:22px;
+background:linear-gradient(160deg,#1d174799,#0e0a2ab3);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+border:1px solid transparent;background-clip:padding-box;
+box-shadow:0 0 0 1px #e9c46a55,0 0 40px #7c5cff33,0 30px 80px #000a, inset 0 1px 0 #ffffff14}
+.card:before,.card:after{content:"✦";position:absolute;color:#e9c46a;font-size:.85rem;opacity:.9}
+.card:before{top:.6rem;left:.8rem}.card:after{bottom:.6rem;right:.8rem}
+.brand{display:flex;align-items:center;justify-content:center;gap:.55rem;margin:.1rem 0 1.3rem;
+font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;letter-spacing:.32em;text-transform:uppercase;
+font-size:.78rem;color:#e9c46a}
+.brand i{font-style:normal;font-size:1.15rem;letter-spacing:0}
+.brand:before,.brand:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e9c46a88)}
+.brand:after{background:linear-gradient(270deg,transparent,#e9c46a88)}
+h2{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;font-weight:600;font-size:1.85rem;line-height:1.2;
+margin:.2rem 0 .9rem;text-align:center;background:linear-gradient(180deg,#fff3c9,#e9b94f);-webkit-background-clip:text;
+background-clip:text;color:transparent}
+p{margin:.55rem 0;color:#d6cff5}
+code{background:#0b0824;border:1px solid #e9c46a44;border-radius:6px;padding:.05rem .4rem;font-size:.88em;color:#f6e7b4}
+.who{text-align:center;color:#a79fd8;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;margin:.3rem 0 .4rem}
+.chip{display:flex;width:max-content;max-width:100%;align-items:center;gap:.55rem;margin:.1rem auto 1.2rem;padding:.4rem .95rem;
+border-radius:999px;background:#0b0824cc;border:1px solid #e9c46a66;color:#fff;font-size:.98rem;letter-spacing:.04em}
+.chip:before{content:"";width:.65rem;height:.65rem;border-radius:50%;background:#a6ce39;box-shadow:0 0 10px #a6ce39aa}
+.perm{list-style:none;padding:0;margin:.4rem 0 1.4rem}
+.perm li{display:flex;gap:.7rem;align-items:baseline;padding:.55rem .2rem;color:#ece6ff;border-top:1px solid #e9c46a22}
 .perm li:first-child{border-top:0}
-.perm li:before{content:"✓";color:#8ef0b0;font-weight:700}
+.perm li:before{content:"✦";color:#e9c46a;font-size:.8rem}
 .btns{display:flex;gap:.7rem}
-button,.btn{flex:1;font:inherit;font-weight:650;border-radius:12px;padding:.85rem 1rem;cursor:pointer;text-align:center;
-text-decoration:none;display:block;border:1px solid transparent}
-.primary{background:linear-gradient(90deg,#7c5cff,#a855f7);color:#fff}
-.primary:hover{filter:brightness(1.1)}
-.ghost{background:transparent;color:#cfc9f3;border-color:#4a4390}
-.ghost:hover{background:#221d4d}
-.fine{color:#8f88c8;font-size:.82rem;margin:1rem 0 0;text-align:center}
-.token{background:#0d0b1e;border:1px dashed #5a50b0;border-radius:12px;padding:.9rem;overflow-x:auto;
-user-select:all;font-size:.85rem;color:#e6e0ff;word-break:break-all;white-space:pre-wrap}
-.warn{background:#2a1d12;border:1px solid #6b4a1f;border-radius:12px;padding:.7rem .9rem;color:#f3d9b0;font-size:.9rem}
-a{color:#b9a8ff}
+button,.btn{flex:1;font:inherit;font-weight:700;letter-spacing:.03em;border-radius:14px;padding:.9rem 1rem;cursor:pointer;
+text-align:center;text-decoration:none;display:block;border:1px solid transparent;transition:transform .12s,filter .12s}
+button:active,.btn:active{transform:scale(.98)}
+.primary{background:linear-gradient(180deg,#ffe08a,#e0a93a);color:#2b1b00;box-shadow:0 8px 24px #e0a93a44}
+.primary:hover{filter:brightness(1.07)}
+.ghost{background:transparent;color:#e9d9a6;border-color:#e9c46a66}
+.ghost:hover{background:#e9c46a14}
+.fine{color:#8f88c8;font-size:.8rem;margin:1.1rem 0 0;text-align:center}
+.token{background:#0b0824;border:1px dashed #e9c46a88;border-radius:12px;padding:.9rem;user-select:all;
+font:.82rem ui-monospace,Menlo,Consolas,monospace;color:#f6e7b4;word-break:break-all;white-space:pre-wrap}
+.warn{margin-top:.9rem;background:#2a1a10cc;border:1px solid #8a5a24;border-radius:12px;padding:.7rem .9rem;color:#f6d7a6;font-size:.9rem}
+a{color:#ffd98a}
+@media (prefers-reduced-motion:reduce){.wheel,.o1,.o2,.o3,.stars{animation:none}}
 """
 _PAGE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-         "<title>Vedic MCP</title><style>" + _CSS + "</style><body><main class=card>"
-         "<div class=brand><i>&#129680;</i><span>Vedic MCP</span></div>@@CONTENT@@</main></body>")
+         "<title>Vedic MCP</title><style>" + _CSS + "</style><body>" + _sky() + "<main class=card>"
+         "<div class=brand><i>&#9788;</i><span>Vedic MCP</span></div>@@CONTENT@@</main></body>")
 
 
 def _page(inner: str, status: int = 200):
