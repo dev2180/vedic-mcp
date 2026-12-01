@@ -10,7 +10,7 @@ import gradio as gr
 
 import core
 
-DEFAULTS = {"planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
+DEFAULTS = {"planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
             "latitude": 28.9845, "natal_latitude": 28.9845, "longitude": 77.7064, "natal_longitude": 77.7064}
 
 
@@ -328,6 +328,52 @@ def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) ->
 
 
 # --------------------------------------------------- jyotisha engine tools (v1)
+def jyotisha_snapshot(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                      sections: str = "", when_iso: str = "", charts: str = "D9,D10",
+                      year_convention: str = "julian_365.25", token: str = "", request: gr.Request = None) -> str:
+    """One call, only the sections you ask for, versioned JSON. Sections: natal, positions, aspects, dignity,
+    retro_combust, houses, divisional, dasha, transits, upcoming (next 12 months of ingresses, stations,
+    eclipses, dasha changes), panchanga, ambiguity. Default: natal, dasha, transits, ambiguity. "all" returns
+    everything. Natal work is cached, so repeat calls are cheap.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        sections: Comma list of sections, "all", or empty for the default set.
+        when_iso: "As of" date or moment for dasha, transits, upcoming and panchanga; empty means now.
+        charts: Divisional charts for the divisional section and transit houses, e.g. "D9,D10,D60".
+        year_convention: Dasha year convention (julian_365.25 default).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.jyotisha_snapshot(natal_datetime_iso, natal_latitude, natal_longitude, sections, when_iso,
+                                          charts, year_convention, token, request)
+    return _run(go)
+
+
+def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                     when_iso: str = "", year_convention: str = "julian_365.25", token: str = "",
+                     request: gr.Request = None) -> str:
+    """Start here. A compact (about 2 KB) context for an AI: conventions, Lagna, nine planets, D9 and D10
+    signs, running dasha with end dates and the next changes, slow-planet transits with houses from Lagna and
+    Moon, Sade Sati status, and the high-severity ambiguities. Facts only; follow with other tools for detail.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        when_iso: "As of" date or moment; empty means now.
+        year_convention: Dasha year convention (julian_365.25 default).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.jyotisha_context(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, year_convention, token, request)
+    return _run(go)
+
+
 def ambiguity_report(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                      year_convention: str = "julian_365.25", token: str = "", request: gr.Request = None) -> str:
     """Where this chart's results are uncertain or convention-dependent, measured by recomputing: how many
@@ -543,7 +589,7 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
-         divisional_charts, planet_across_charts, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
+         divisional_charts, planet_across_charts, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          save_profile, my_profile, my_updates, forget_me]
 

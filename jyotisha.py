@@ -10,6 +10,7 @@ import ambiguity
 import dasha as dasha_engine
 import divisional as dv
 import engine
+import snapshot as snap
 import transits
 
 
@@ -92,3 +93,16 @@ def ambiguity_report(natal_iso="", lat=0.0, lon=0.0, year_convention=engine.DEFA
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     return {"meta": engine.meta(iso, la, lo, dasha_year=year_convention), "birth_source": source,
             **ambiguity.report(chart, iso, la, lo, year_convention)}
+
+
+def jyotisha_snapshot(natal_iso="", lat=0.0, lon=0.0, sections="", when_iso="", charts="D9,D10",
+                      year_convention=engine.DEFAULT_DASHA_YEAR, token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return {"meta": engine.meta(iso, la, lo, dasha_year=year_convention), "birth_source": source,
+            **snap.build(chart, iso, la, lo, sections, when_iso, charts, year_convention)}
+
+
+def jyotisha_context(natal_iso="", lat=0.0, lon=0.0, when_iso="", year_convention=engine.DEFAULT_DASHA_YEAR,
+                     token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return {"birth_source": source, **snap.context(chart, iso, la, lo, when_iso, year_convention)}
