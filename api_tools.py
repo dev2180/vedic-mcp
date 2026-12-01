@@ -328,6 +328,27 @@ def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) ->
 
 
 # --------------------------------------------------- jyotisha engine tools (v1)
+def ambiguity_report(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                     year_convention: str = "julian_365.25", token: str = "", request: gr.Request = None) -> str:
+    """Where this chart's results are uncertain or convention-dependent, measured by recomputing: how many
+    minutes of birth-time error flip the Lagna in D1/D9/D10/D60, dasha-date shift per minute, planets that
+    change sign under other ayanamshas, mean vs true node, house-system and dasha-year differences, and
+    borderline varga or combustion cases. Each item says what the AI should do. Read this before stating
+    Lagna-, varga- or dasha-date-specific claims with confidence.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        year_convention: Dasha year convention used for the dasha comparison (julian_365.25 default).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.ambiguity_report(natal_datetime_iso, natal_latitude, natal_longitude, year_convention, token, request)
+    return _run(go)
+
+
 def vimshottari_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                       depth: str = "antar", from_date: str = "", to_date: str = "", when_iso: str = "",
                       year_convention: str = "julian_365.25", token: str = "", request: gr.Request = None) -> str:
@@ -522,7 +543,7 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
-         divisional_charts, planet_across_charts, vimshottari_dasha, transit_timeline, moon_transit,
+         divisional_charts, planet_across_charts, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          save_profile, my_profile, my_updates, forget_me]
 

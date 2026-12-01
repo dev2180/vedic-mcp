@@ -6,6 +6,7 @@ Interpretation is deliberately absent: classical facts and structured results on
 from __future__ import annotations
 
 import account
+import ambiguity
 import dasha as dasha_engine
 import divisional as dv
 import engine
@@ -22,6 +23,7 @@ def divisional_charts(natal_iso="", lat=0.0, lon=0.0, charts="D1,D9,D10", token=
     factors = dv.parse_charts(charts)
     divs = engine.divisional(chart, factors)
     return {"meta": engine.meta(iso, la, lo), "birth_source": source,
+            "ambiguity_notes": ambiguity.compact(ambiguity.report(chart, iso, la, lo)),
             "conventions": dv.CONVENTIONS,
             "d1_lagna": {"sign": chart["lagna"]["sign"], "dms": chart["lagna"]["dms"]},
             "charts": divs, "comparison": engine.comparison(divs)}
@@ -35,7 +37,9 @@ def planet_across_charts(planet: str, natal_iso="", lat=0.0, lon=0.0, charts="D1
 
 
 def _wrap(iso, la, lo, source, data, convention=engine.DEFAULT_DASHA_YEAR):
-    return {"meta": engine.meta(iso, la, lo, dasha_year=convention), "birth_source": source, **data}
+    chart = engine.natal(iso, la, lo)
+    return {"meta": engine.meta(iso, la, lo, dasha_year=convention), "birth_source": source,
+            "ambiguity_notes": ambiguity.compact(ambiguity.report(chart, iso, la, lo, convention)), **data}
 
 
 def vimshottari_dasha(natal_iso="", lat=0.0, lon=0.0, depth="antar", from_date="", to_date="", when_iso="",
@@ -82,3 +86,9 @@ def saturn_cycles(natal_iso="", lat=0.0, lon=0.0, when_iso="", years_back=30.0, 
 def eclipse_analysis(natal_iso="", lat=0.0, lon=0.0, start_date="", years=2.0, token="", request=None) -> dict:
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     return _wrap(iso, la, lo, source, transits.eclipse_analysis(chart, iso, start_date, float(years)))
+
+
+def ambiguity_report(natal_iso="", lat=0.0, lon=0.0, year_convention=engine.DEFAULT_DASHA_YEAR, token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return {"meta": engine.meta(iso, la, lo, dasha_year=year_convention), "birth_source": source,
+            **ambiguity.report(chart, iso, la, lo, year_convention)}
