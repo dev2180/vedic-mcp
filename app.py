@@ -1,4 +1,5 @@
 """Gradio entrypoint: interactive chart UI + MCP server (free Hugging Face Space)."""
+import os
 import inspect
 from datetime import datetime, timedelta
 
@@ -121,6 +122,8 @@ if __name__ == "__main__":
     # Spaces default to SSR, where a Node front-end answers unknown paths (/auth/...) before Python sees them.
     if _LAUNCH_HAS_SSR:
         _kw["ssr_mode"] = False
+    if os.path.exists("icon.png"):
+        _kw["favicon_path"] = "icon.png"
     demo.launch(mcp_server=True, prevent_thread_lock=True, **_kw)
     try:  # sign-in pages; if this fails the rest of the app keeps running
         import account

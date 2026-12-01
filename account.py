@@ -61,6 +61,15 @@ def check_state(state: str, nonce_cookie: str) -> bool:
 
 
 # ------------------------------------------------------------------ pages
+def _seal_uri() -> str:
+    import base64
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "seal.png"), "rb") as f:
+            return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+    except OSError:
+        return ""
+
+
 _RASHI = "♈︎♉︎♊︎♋︎♌︎♍︎♎︎♏︎♐︎♑︎♒︎♓︎"
 
 
@@ -112,6 +121,11 @@ transform:rotate(calc(var(--i)*30deg + 15deg)) translateY(calc(max(130vmin,760px
 background:linear-gradient(160deg,#1d174799,#0e0a2ab3);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
 border:1px solid transparent;background-clip:padding-box;
 box-shadow:0 0 0 1px #e9c46a55,0 0 40px #7c5cff33,0 30px 80px #000a, inset 0 1px 0 #ffffff14}
+.seal{position:absolute;left:50%;top:-46px;width:92px;height:92px;margin-left:-46px;border-radius:50%;
+padding:4px;background:conic-gradient(from 200deg,#ffe9a8,#c98f2a,#fff1c2,#b9801f,#ffe9a8);
+box-shadow:0 0 0 6px #120c33,0 0 34px #e9c46a77,0 10px 30px #000a}
+.seal img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#0b0824}
+.card.has-seal{padding-top:3.4rem;margin-top:2.6rem}
 .card:before,.card:after{content:"✦";position:absolute;color:#e9c46a;font-size:.85rem;opacity:.9}
 .card:before{top:.6rem;left:.8rem}.card:after{bottom:.6rem;right:.8rem}
 .brand{display:flex;align-items:center;justify-content:center;gap:.55rem;margin:.1rem 0 1.3rem;
@@ -149,7 +163,8 @@ a{color:#ffd98a}
 @media (prefers-reduced-motion:reduce){.wheel,.o1,.o2,.o3,.stars{animation:none}}
 """
 _PAGE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-         "<title>Vedic MCP</title><style>" + _CSS + "</style><body>" + _sky() + "<main class=card>"
+         "<title>Vedic MCP</title><link rel=icon href=/icon.png><link rel=apple-touch-icon href=/icon.png><style>" + _CSS + "</style><body>" + _sky() + "<main class='card has-seal'>"
+         "<div class=seal><img alt='' src='" + _seal_uri() + "'></div>"
          "<div class=brand><i>&#9788;</i><span>Vedic MCP</span></div>@@CONTENT@@</main></body>")
 
 
@@ -254,10 +269,21 @@ async def landing(request):
                  "<p class=fine>To connect Claude or ChatGPT, add the connector URL and sign in there instead.</p>")
 
 
+async def icon(request):
+    from starlette.responses import Response
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.png"), "rb") as f:
+            data = f.read()
+    except OSError:
+        return Response(status_code=404)
+    return Response(data, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 def attach(app) -> None:
     """Put the sign-in routes ahead of everything else on Gradio's FastAPI app."""
     from starlette.routing import Route
-    app.router.routes[0:0] = [Route("/auth", landing), Route("/auth/", landing),
+    app.router.routes[0:0] = [Route("/icon.png", icon), Route("/favicon.ico", icon),
+                              Route("/apple-touch-icon.png", icon), Route("/auth", landing), Route("/auth/", landing),
                               Route("/auth/orcid/login", login), Route("/auth/orcid/callback", callback)]
 
 
