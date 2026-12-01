@@ -10,7 +10,7 @@ import gradio as gr
 
 import core
 
-DEFAULTS = {"datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
+DEFAULTS = {"planet": "Saturn", "charts": "D1,D9,D10", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
             "latitude": 28.9845, "natal_latitude": 28.9845, "longitude": 77.7064, "natal_longitude": 77.7064}
 
 
@@ -318,9 +318,51 @@ def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) ->
     return _run(go)
 
 
+# --------------------------------------------------- jyotisha engine tools (v1)
+def divisional_charts(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                      charts: str = "D1,D9,D10", token: str = "", request: gr.Request = None) -> str:
+    """Divisional (varga) charts D1 to D60 by Parashara rules: divisional lagna, every graha's sign,
+    house, dignity and amsa, and a planet-by-planet comparison across charts. Leave birth fields
+    empty to use your saved profile (signed-in connector). Conventions are returned, never silent.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset, e.g. "2004-03-22T20:50:00+05:30". Empty = saved profile.
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        charts: Which charts: names like "D1,D9,D10", "priority" (16 main vargas) or "all". Default D1,D9,D10.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.divisional_charts(natal_datetime_iso, natal_latitude, natal_longitude, charts, token, request)
+    return _run(go)
+
+
+def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitude: float = 0.0,
+                         natal_longitude: float = 0.0, charts: str = "D1,D9,D10,D20,D60", token: str = "",
+                         request: gr.Request = None) -> str:
+    """One graha traced across several divisional charts in a single call (for example Saturn in D1,
+    D9, D10): sign, house, dignity per chart, plus where it is strong, debilitated or vargottama.
+
+    Args:
+        planet: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu or Ketu.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        charts: Charts to compare, e.g. "D1,D9,D10" or "priority" or "all".
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.planet_across_charts(planet, natal_datetime_iso, natal_latitude, natal_longitude,
+                                             charts, token, request)
+    return _run(go)
+
+
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
+         divisional_charts, planet_across_charts,
          save_profile, my_profile, my_updates, forget_me]
 
 

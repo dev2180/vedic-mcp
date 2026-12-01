@@ -302,6 +302,21 @@ def _who(token: str = "", request=None) -> str:
     return oauth.identity_from_request(request) or storage.orcid_for_token(token)
 
 
+def resolve_birth(natal_iso: str = "", lat: float = 0.0, lon: float = 0.0, token: str = "", request=None):
+    """Birth data for a tool call: explicit values win; otherwise the signed-in user's saved profile."""
+    if natal_iso and str(natal_iso).strip():
+        return natal_iso.strip(), float(lat), float(lon), "request"
+    try:
+        orcid = _who(token, request)
+    except Exception:  # noqa: BLE001
+        raise ValueError("No birth data given. Pass natal_datetime_iso, natal_latitude and natal_longitude, "
+                         "or sign in (connector) and call save_profile once.") from None
+    prof = storage.get_profile(orcid)
+    if not prof:
+        raise ValueError("No saved profile yet: call save_profile once, or pass the birth data.")
+    return prof["birth_iso"], float(prof["latitude"]), float(prof["longitude"]), "saved_profile"
+
+
 def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
                  label: str = "", place: str = "", token: str = "", request=None) -> dict:
     core._parse_dt(natal_datetime_iso)  # raises a clear error if the offset is missing
