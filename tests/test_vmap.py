@@ -1,7 +1,8 @@
 """Long-video map: chapters, sign sub-sections, search, ranges (synthetic transcript, no network)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import vmap, video
+from vedic_mcp import vmap
+from vedic_mcp import video
 
 SIGNS = vmap.SIGNS
 HOUSES = ["1st", "2nd", "3rd"]

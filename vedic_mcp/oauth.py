@@ -27,8 +27,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlencode, urlparse
 
-import account
-import storage
+from vedic_mcp import account
+from vedic_mcp import storage
 
 IDENT_HEADER = b"x-vedic-identity"
 ACCESS_TTL = 3600

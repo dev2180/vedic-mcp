@@ -9,12 +9,12 @@ from datetime import datetime, timedelta
 
 import swisseph as swe
 
-import core
-import divisional as dv
-import engine
-import forecast
-import snapshot
-import transits
+from vedic_mcp import core
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
+from vedic_mcp import forecast
+from vedic_mcp import snapshot
+from vedic_mcp import transits
 
 REAL = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 SIGNS = dv.SIGNS
@@ -295,7 +295,7 @@ def prashna(question_iso: str, lat: float, lon: float, topic: str = "general") -
     P, H = chart["planets"], {h["house"]: h for h in chart["houses"]}
     h = TOPIC.get(topic.lower(), 1)
     ll, tl = H[1]["lord"], H[h]["lord"]
-    import yogas
+    from vedic_mcp import yogas
     link = yogas.association(chart, ll, tl) if ll != tl else "same planet"
     return {"question_time": question_iso, "topic": topic, "topic_house": h,
             "lagna": chart["lagna"], "moon": {k: P["Moon"][k] for k in ("sign", "house", "nakshatra", "pada", "dignity")},

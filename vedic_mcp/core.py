@@ -8,11 +8,13 @@ Design rules:
 """
 from __future__ import annotations
 
+import collections
 import functools
+import time
 import traceback
 from datetime import datetime, timezone
 
-VERSION = "0.0.1"
+from vedic_mcp import __version__ as VERSION
 
 SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra",
          "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
@@ -31,6 +33,19 @@ PLANET_IDS = {  # name -> swisseph id (resolved lazily)
 }
 
 
+RECENT_ERRORS = collections.deque(maxlen=30)  # newest last; names and messages only, never arguments
+STARTED = time.time()
+
+
+def _note_failure(fn, exc) -> None:
+    try:
+        RECENT_ERRORS.append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                              "tool": getattr(fn, "__qualname__", "?").split(".")[0],
+                              "error": f"{type(exc).__name__}: {exc}"[:300]})
+    except Exception:  # noqa: BLE001 - recording must never break a tool
+        pass
+
+
 def envelope(fn):
     """Wrap a tool so any failure becomes a structured result, never a crash."""
     @functools.wraps(fn)
@@ -42,6 +57,7 @@ def envelope(fn):
                 status = "degraded"
             return {"status": status, "data": data, "error": None}
         except Exception as exc:  # noqa: BLE001 - deliberate catch-all
+            _note_failure(fn, exc)
             return {
                 "status": "failed",
                 "data": None,
@@ -135,9 +151,16 @@ def health() -> dict:
         checks["swisseph"] = {"ok": True, "version": swe.version}
     except Exception as exc:  # noqa: BLE001
         checks["swisseph"] = {"ok": False, "error": str(exc)}
-    checks["storage"] = {"ok": True, "note": "stateless in v0.0.1"}
-    degraded = not all(c["ok"] for c in checks.values())
-    return {"version": VERSION, "checks": checks, "_degraded": degraded}
+    import os
+    checks["storage"] = {"ok": bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_KEY")),
+                         "note": "needed for sign-in, saved profile, issue log"}
+    checks["sign_in"] = {"ok": bool(os.environ.get("ORCID_CLIENT_SECRET")), "note": "ORCID_CLIENT_SECRET"}
+    checks["video_transcripts"] = {"ok": True, "supadata_key_set": bool(os.environ.get("SUPADATA_API_KEY")),
+                                   "note": "without the key, server-side YouTube fetch usually fails; pass transcript_text instead"}
+    degraded = not all(checks[k]["ok"] for k in ("swisseph",))
+    errs = list(RECENT_ERRORS)
+    extra = {"uptime_s": int(time.time() - STARTED), "recent_error_count": len(errs), "recent_errors": errs[-5:]}
+    return {"version": VERSION, "checks": checks, **extra, "_degraded": degraded}
 
 
 @envelope

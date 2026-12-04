@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-import core
-import dasha
-import divisional as dv
-import engine
-import forecast
+from vedic_mcp import core
+from vedic_mcp import dasha
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
+from vedic_mcp import forecast
 
 PLANETS = engine.PLANETS
 J2000 = forecast.J2000

@@ -3,3 +3,4 @@ pyswisseph>=2.10
 youtube-transcript-api>=1.0
 yt-dlp
 httpx
+opentelemetry-api<1.46

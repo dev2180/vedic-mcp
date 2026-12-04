@@ -1,6 +1,8 @@
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import engine, snapshot, api_tools
+from vedic_mcp import engine
+from vedic_mcp import snapshot
+from vedic_mcp import api_tools
 fails = 0
 def ok(c, m):
     global fails; print(("PASS " if c else "FAIL ") + m); fails += (not c)

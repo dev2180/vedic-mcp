@@ -6,9 +6,9 @@ Whole-sign houses, Lahiri, mean node, graha drishti as in chart.py.
 """
 from __future__ import annotations
 
-import chart
-import core
-import forecast
+from vedic_mcp import chart
+from vedic_mcp import core
+from vedic_mcp import forecast
 
 KENDRA = (1, 4, 7, 10)
 TRIKONA = (1, 5, 9)

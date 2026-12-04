@@ -8,7 +8,7 @@ import json
 
 import gradio as gr
 
-import core
+from vedic_mcp import core
 
 DEFAULTS = {"activity": "general", "topic": "general", "tz_offset": "+05:30", "planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
             "latitude": 28.9845, "natal_latitude": 28.9845, "longitude": 77.7064, "natal_longitude": 77.7064}
@@ -56,7 +56,7 @@ def transit_now(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_now(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, charts, planets, token, request)
     return _run(go)
 
@@ -73,7 +73,7 @@ def chart_data(natal_datetime_iso: str, natal_latitude: float, natal_longitude: 
         when_iso: Optional transit date (YYYY-MM-DD) or moment with offset; empty means now.
     """
     def go():
-        import chart
+        from vedic_mcp import chart
         return chart.build(natal_datetime_iso, natal_latitude, natal_longitude, when_iso)
     return _run(go)
 
@@ -94,7 +94,7 @@ def moon_forecast(natal_datetime_iso: str, natal_latitude: float, natal_longitud
         days: Length of the window in days (1-366).
     """
     def go():
-        import forecast
+        from vedic_mcp import forecast
         return forecast.moon_forecast(natal_datetime_iso, natal_latitude, natal_longitude, start_date, days)
     return _run(go)
 
@@ -114,7 +114,7 @@ def transit_events(natal_datetime_iso: str, natal_latitude: float, natal_longitu
         planets: Optional comma list, e.g. "Saturn,Jupiter,Rahu". Empty means all.
     """
     def go():
-        import forecast
+        from vedic_mcp import forecast
         return forecast.transit_events(natal_datetime_iso, natal_latitude, natal_longitude,
                                        start_date, days, planets)
     return _run(go)
@@ -135,7 +135,7 @@ def transit_series(natal_datetime_iso: str, natal_latitude: float, natal_longitu
         step_days: Days between rows (1 = daily, 30 = roughly monthly).
     """
     def go():
-        import forecast
+        from vedic_mcp import forecast
         return forecast.transit_series(natal_datetime_iso, natal_latitude, natal_longitude,
                                        start_date, days, step_days)
     return _run(go)
@@ -151,7 +151,7 @@ def dasha_timeline(natal_datetime_iso: str, start_date: str = "", years: float =
         years: Window length in years (up to 120).
     """
     def go():
-        import forecast
+        from vedic_mcp import forecast
         return forecast.dasha_timeline(natal_datetime_iso, start_date, years)
     return _run(go)
 
@@ -173,7 +173,7 @@ def outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitude: flo
         months: Look-ahead in months (1-120). Use 12 for next year, 60 for five years.
     """
     def go():
-        import combos
+        from vedic_mcp import combos
         return combos.outlook(natal_datetime_iso, natal_latitude, natal_longitude, start_date, months)
     return _run(go)
 
@@ -190,8 +190,8 @@ def natal_combos(natal_datetime_iso: str, natal_latitude: float, natal_longitude
         natal_longitude: Birth longitude in decimal degrees.
     """
     def go():
-        import chart
-        import combos
+        from vedic_mcp import chart
+        from vedic_mcp import combos
         return {"combos": combos.natal_combos(chart.build(natal_datetime_iso, natal_latitude, natal_longitude, ""))}
     return _run(go)
 
@@ -210,7 +210,7 @@ def dasha_outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitud
         years: Window length in years (default 10).
     """
     def go():
-        import combos
+        from vedic_mcp import combos
         return combos.dasha_outlook(natal_datetime_iso, natal_latitude, natal_longitude, start_date, years)
     return _run(go)
 
@@ -230,7 +230,7 @@ def transit_triggers(natal_datetime_iso: str, natal_latitude: float, natal_longi
         planets: Optional comma list of transiting planets; default Saturn,Jupiter,Rahu,Ketu,Mars.
     """
     def go():
-        import combos
+        from vedic_mcp import combos
         return combos.transit_triggers(natal_datetime_iso, natal_latitude, natal_longitude,
                                        start_date, days, planets)
     return _run(go)
@@ -263,7 +263,7 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
         description: The video description (with chapter lines like '0:25:45 Title') when you pass transcript_text.
     """
     def go():
-        import video
+        from vedic_mcp import video
         return video.apply_video(video_url, natal_datetime_iso, natal_latitude, natal_longitude,
                                  transcript_text, focus, part, 12000, mode, query, section, from_time, to_time, description)
     return _run(go)
@@ -286,7 +286,7 @@ def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import account
+        from vedic_mcp import account
         return account.save_profile(natal_datetime_iso, natal_latitude, natal_longitude, label, place,
                                     token=token, request=request)
     return _run(go)
@@ -299,7 +299,7 @@ def my_profile(token: str = "", request: gr.Request = None) -> str:
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import account
+        from vedic_mcp import account
         return account.my_profile(token, request=request)
     return _run(go)
 
@@ -318,7 +318,7 @@ def my_updates(token: str = "", horizon_days: int = 30, include_stored: bool = F
         reset: Forget the saved progress and recompute the whole horizon.
     """
     def go():
-        import account
+        from vedic_mcp import account
         return account.my_updates(token, horizon_days, include_stored, reset, request=request)
     return _run(go)
 
@@ -331,7 +331,7 @@ def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) ->
         confirm: Must be exactly DELETE.
     """
     def go():
-        import account
+        from vedic_mcp import account
         return account.forget_me(token, confirm, request=request)
     return _run(go)
 
@@ -356,7 +356,7 @@ def jyotisha_snapshot(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.jyotisha_snapshot(natal_datetime_iso, natal_latitude, natal_longitude, sections, when_iso,
                                           charts, year_convention, token, request)
     return _run(go)
@@ -378,7 +378,7 @@ def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.jyotisha_context(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, year_convention, token, request)
     return _run(go)
 
@@ -404,7 +404,7 @@ def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float =
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_animation_data(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date,
                                                planets, charts, frames, token, request)
     return _run(go)
@@ -412,8 +412,8 @@ def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float =
 
 def transit_animation_html(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                            start_date: str = "", end_date: str = "", planets: str = "", charts: str = "D1,D9,D10",
-                           frames: int = 120, chart: str = "D1", mode: str = "overlay", token: str = "",
-                           request: gr.Request = None) -> str:
+                           frames: int = 120, chart: str = "D1", mode: str = "overlay", style: str = "north", layers: str = "",
+                           token: str = "", request: gr.Request = None) -> str:
     """A complete, self-contained HTML page (no network needed) that animates the transits on a North Indian
     diamond chart: switchable divisional charts, natal / transit / overlay modes, play/pause, speed, scrubber,
     live house table and event pop-ups. Put the returned `html` verbatim into an artifact, canvas or HTML
@@ -431,18 +431,21 @@ def transit_animation_html(natal_datetime_iso: str = "", natal_latitude: float =
         frames: Number of frames, 2 to 700. Default 120 keeps the page small.
         chart: Divisional chart shown first (must be one of `charts`).
         mode: "natal", "transit" or "overlay". Default overlay.
+        style: Chart style to open with: north (diamond, default), south (grid) or wheel. The user can switch on the page.
+        layers: Comma list to switch on at start: lines (aspect lines, both sets), lines_transit, lines_natal, nakshatra, degrees. Default none.
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_animation_html(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date,
-                                               planets, charts, frames, chart, mode, token, request)
+                                               planets, charts, frames, chart, mode, token, request, style, layers)
     return _run(go)
 
 
 def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                       start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1",
-                      mode: str = "overlay", token: str = "", request: gr.Request = None) -> str:
+                      mode: str = "overlay", style: str = "north", layers: str = "", token: str = "",
+                      request: gr.Request = None) -> str:
     """Returns a link to a live North Indian (diamond) chart animation of the transits over a window. The
     page shows any divisional chart (D1, D9, D10, D2 ... D60, switchable on the page) with the natal planets
     and the moving transiting planets overlaid in the houses of that chart, retrograde marks, a live table of
@@ -459,11 +462,13 @@ def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
         planets: Comma list, e.g. "Saturn,Jupiter,Rahu". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
         chart: Divisional chart to open first, e.g. "D1", "D9", "D10" (the user can switch on the page).
         mode: "natal", "transit" or "overlay" (natal planets plus transits). Default overlay.
+        style: north (diamond, default), south (grid) or wheel; switchable on the page.
+        layers: Comma list to switch on at start: lines, lines_transit, lines_natal, nakshatra, degrees. Default none.
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
-        return jyotisha.transit_animation(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date, planets, chart, mode, token, request)
+        from vedic_mcp import jyotisha
+        return jyotisha.transit_animation(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date, planets, chart, mode, token, request, style, layers)
     return _run(go)
 
 
@@ -483,7 +488,7 @@ def ambiguity_report(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.ambiguity_report(natal_datetime_iso, natal_latitude, natal_longitude, year_convention, token, request)
     return _run(go)
 
@@ -507,7 +512,7 @@ def vimshottari_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.vimshottari_dasha(natal_datetime_iso, natal_latitude, natal_longitude, depth, from_date,
                                           to_date, when_iso, year_convention, token, request)
     return _run(go)
@@ -530,7 +535,7 @@ def transit_timeline(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_timeline(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date,
                                          planets, include_moon, token, request)
     return _run(go)
@@ -550,7 +555,7 @@ def moon_transit(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.moon_transit(natal_datetime_iso, natal_latitude, natal_longitude, start_date, days, token, request)
     return _run(go)
 
@@ -571,7 +576,7 @@ def transit_aspects(natal_datetime_iso: str = "", natal_latitude: float = 0.0, n
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_aspects(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, orb, planets, token, request)
     return _run(go)
 
@@ -593,7 +598,7 @@ def transit_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.transit_dasha(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, year_convention, charts, token, request)
     return _run(go)
 
@@ -614,7 +619,7 @@ def saturn_cycles(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.saturn_cycles(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, years_back, years_forward, token, request)
     return _run(go)
 
@@ -634,7 +639,7 @@ def eclipse_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.eclipse_analysis(natal_datetime_iso, natal_latitude, natal_longitude, start_date, years, token, request)
     return _run(go)
 
@@ -653,7 +658,7 @@ def divisional_charts(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.divisional_charts(natal_datetime_iso, natal_latitude, natal_longitude, charts, token, request)
     return _run(go)
 
@@ -673,7 +678,7 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.planet_across_charts(planet, natal_datetime_iso, natal_latitude, natal_longitude,
                                              charts, token, request)
     return _run(go)
@@ -690,7 +695,7 @@ def shadbala(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_lo
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.shadbala(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -706,7 +711,7 @@ def ashtakavarga(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.ashtakavarga(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -722,7 +727,7 @@ def yoga_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.yoga_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -738,7 +743,7 @@ def arudha_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, n
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.arudha_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -754,7 +759,7 @@ def nakshatra_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.nakshatra_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -770,7 +775,7 @@ def spiritual_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.spiritual_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -786,7 +791,7 @@ def upaya_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, na
         token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.upaya_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
     return _run(go)
 
@@ -803,7 +808,7 @@ def panchanga(when_iso: str = "", latitude: float = 28.6139, longitude: float = 
         tz_offset: UTC offset such as +05:30, used when when_iso is empty and for local times.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.panchanga(when_iso, latitude, longitude, tz_offset, request)
     return _run(go)
 
@@ -822,7 +827,7 @@ def muhurta(activity: str = "general", start_date: str = "", days: int = 7, lati
         tz_offset: UTC offset such as +05:30.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.muhurta(activity, start_date, days, latitude, longitude, tz_offset, request)
     return _run(go)
 
@@ -840,8 +845,85 @@ def prashna(question_iso: str = "", latitude: float = 28.6139, longitude: float 
         tz_offset: UTC offset such as +05:30 when question_iso is empty.
     """
     def go():
-        import jyotisha
+        from vedic_mcp import jyotisha
         return jyotisha.prashna(question_iso, latitude, longitude, topic, tz_offset, request)
+    return _run(go)
+
+
+def report_issue(summary: str, tool_name: str = "", severity: str = "bug", details: str = "", expected: str = "",
+                 client: str = "", token: str = "", request: gr.Request = None) -> str:
+    """File a complaint about this server so the owner can fix it. Call this when a Vedic MCP tool errors,
+    returns something wrong or surprising, is confusing, or is missing something. Do not include birth
+    details unless needed. The last server errors are attached automatically.
+
+    Args:
+        summary: One or two sentences: what went wrong.
+        tool_name: Which tool it concerns, e.g. "shadbala".
+        severity: bug, wrong_result, confusing, missing_feature, slow or other.
+        details: What you passed in and what came back (trim long outputs).
+        expected: What you expected instead.
+        client: Which assistant is reporting, e.g. "ChatGPT" or "Claude".
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        from vedic_mcp import debug
+        return debug.report_issue(summary, tool_name, severity, details, expected, client, token, request)
+    return _run(go)
+
+
+def issue_log(limit: int = 20, status: str = "open", token: str = "", request: gr.Request = None) -> str:
+    """Read back filed complaints, newest first (open, closed or all). You see your own reports; the owner
+    (ADMIN_ORCID) sees everyone's.
+
+    Args:
+        limit: How many to return, 1-100.
+        status: open, closed or all.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        from vedic_mcp import debug
+        return debug.issue_log(limit, status, token, request)
+    return _run(go)
+
+
+def chart_layouts(style: str = "all") -> str:
+    """Everything needed to draw a Vedic chart yourself, in any style: geometry for the North Indian diamond,
+    South Indian grid and circular wheel (each cell as an SVG path with text and label anchor points), how signs and
+    houses map onto cells, aspect (drishti) rules, nakshatra list and rule, planet colours. Plain data; no drawing.
+
+    Args:
+        style: all, north, south or wheel.
+    """
+    def go():
+        from vedic_mcp import jyotisha
+        return jyotisha.chart_layouts(style)
+    return _run(go)
+
+
+def render_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                 style: str = "north", charts: str = "D1", reference: str = "lagna", when_iso: str = "",
+                 layers: str = "natal,transit,retro", planets: str = "", token: str = "",
+                 request: gr.Request = None) -> str:
+    """Clean, readable charts as SVG plus the same placements as data. Any style (north diamond, south grid, wheel), any
+    divisional chart (D1 ... D60, or "all"), lagna / Moon / Sun as the reference, natal and/or transit planets. Aspect lines are
+    a layer that is OFF unless you ask for it. Show the `svg` directly (artifact or image), or draw your own from `placements`.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        style: north (diamond, default), south or wheel.
+        charts: Divisional charts, e.g. "D1", "D1,D9,D10" or "all" (up to 19).
+        reference: lagna (default), moon (Chandra lagna) or sun (Surya lagna).
+        when_iso: Transit moment, date or full ISO; empty = now. Only used when the transit layer is on.
+        layers: Comma list of natal, transit, retro, degrees, nakshatra, lines. Default "natal,transit,retro".
+        planets: Limit to these planets, e.g. "Saturn,Jupiter"; this also limits the aspect lines. Empty = all nine.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        from vedic_mcp import jyotisha
+        return jyotisha.render_chart(natal_datetime_iso, natal_latitude, natal_longitude, style, charts, reference,
+                                     when_iso, layers, planets, token, request)
     return _run(go)
 
 
@@ -852,7 +934,7 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
-         save_profile, my_profile, my_updates, forget_me]
+         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart]
 
 
 def _inputs(fn):

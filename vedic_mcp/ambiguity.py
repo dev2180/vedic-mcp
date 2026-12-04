@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-import dasha
-import divisional as dv
-import engine
+from vedic_mcp import dasha
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
 
 SEV = {"high": 3, "medium": 2, "low": 1}
 MOON_DEG_PER_MIN = 13.176 / 1440

@@ -1,7 +1,11 @@
 """Phase 1/2 checks against Dev's chart (reference values from the saved chart note)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import ashtakavarga as av, engine, p2, strength, yogas
+from vedic_mcp import ashtakavarga as av
+from vedic_mcp import engine
+from vedic_mcp import p2
+from vedic_mcp import strength
+from vedic_mcp import yogas
 
 B, LA, LO = "2004-03-22T20:50:00+05:30", 28.9845, 77.7064
 C = engine.natal(B, LA, LO)
@@ -71,7 +75,7 @@ def test_ashtakavarga_matches_published_worked_example():
 
 def test_dasha_balance_matches_published_chart():
     """17 Sep 1950 11:00 IST, Mehsana: AstroSage lists the Vimshottari balance as Saturn 11y 2m 12d."""
-    import dasha
+    from vedic_mcp import dasha
     b = "1950-09-17T11:00:00+05:30"
     c = engine.natal(b, 23 + 37 / 60, 72 + 28 / 60)
     r = dasha.vimshottari(c, b, "julian_365.25", "antar", None, None, "", False)

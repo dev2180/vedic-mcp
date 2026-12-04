@@ -9,7 +9,7 @@ import html
 import math
 from datetime import datetime, timedelta, timezone
 
-import core
+from vedic_mcp import core
 
 IST = timezone(timedelta(hours=5, minutes=30))
 ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]

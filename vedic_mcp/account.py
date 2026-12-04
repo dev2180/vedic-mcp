@@ -16,8 +16,8 @@ from urllib.parse import urlencode
 
 import httpx
 
-import core
-import storage
+from vedic_mcp import core
+from vedic_mcp import storage
 
 ORCID_AUTHORIZE = "https://orcid.org/oauth/authorize"
 ORCID_TOKEN = "https://orcid.org/oauth/token"
@@ -27,6 +27,9 @@ STATE_TTL = 600
 
 
 def base_url() -> str:
+    local = os.environ.get("VEDIC_BASE_URL", "").strip().rstrip("/")
+    if local:
+        return local
     host = os.environ.get("SPACE_HOST", "").strip() or "dev2180-vedic-mcp-space.hf.space"
     return f"https://{host}"
 
@@ -224,7 +227,7 @@ async def callback(request):
     q = request.query_params
     state = q.get("state", "")
     if state.startswith("oauth."):  # a connector (Claude/ChatGPT) sign-in, handled in oauth.py
-        import oauth
+        from vedic_mcp import oauth
         pend = oauth.open_pending(state, request.cookies.get(COOKIE, ""))
         if not pend:
             return _page("<h2>Sign-in failed</h2><p>The sign-in expired or did not match this browser. "
@@ -298,7 +301,7 @@ def ui() -> None:
 # ------------------------------------------------------------------ tools
 def _who(token: str = "", request=None) -> str:
     """Signed-in identity from the connector (verified by the gate) or, failing that, the pasted token."""
-    import oauth
+    from vedic_mcp import oauth
     return oauth.identity_from_request(request) or storage.orcid_for_token(token)
 
 
@@ -354,7 +357,7 @@ def _today_ist() -> datetime:
 def my_updates(token: str = "", horizon_days: int = 30, include_stored: bool = False, reset: bool = False,
                request=None) -> dict:
     """Moon and planet events from your saved profile, returning only what is new since the last call."""
-    import forecast
+    from vedic_mcp import forecast
     orcid = _who(token, request)
     prof = storage.get_profile(orcid)
     if not prof:

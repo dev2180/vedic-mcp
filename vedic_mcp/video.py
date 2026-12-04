@@ -18,11 +18,11 @@ import time
 import urllib.parse
 import urllib.request
 
-import chart
-import combos
-import core
-import forecast
-import vmap
+from vedic_mcp import chart
+from vedic_mcp import combos
+from vedic_mcp import core
+from vedic_mcp import forecast
+from vedic_mcp import vmap
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _PATTERNS = [r"youtu\.be/([A-Za-z0-9_-]{11})", r"[?&]v=([A-Za-z0-9_-]{11})",
@@ -190,7 +190,7 @@ GUIDE = ("How to apply: (1) list the video's concrete teachings/techniques with 
 
 
 def _planet_houses(natal_iso, lat, lon):
-    import engine
+    from vedic_mcp import engine
     c = engine.natal(natal_iso, lat, lon)
     return {n: p["house"] for n, p in c["planets"].items()}, c["lagna"]["sign"]
 

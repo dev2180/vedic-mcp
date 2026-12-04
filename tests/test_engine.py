@@ -1,7 +1,8 @@
 """Run: python tests/test_engine.py   (plain asserts; prints one line per check)."""
 import os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import divisional as dv, engine
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
 
 fails = 0
 def ok(cond, msg):

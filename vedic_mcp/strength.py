@@ -11,10 +11,10 @@ from datetime import datetime, timedelta, timezone
 
 import swisseph as swe
 
-import core
-import divisional as dv
-import engine
-import transits
+from vedic_mcp import core
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
+from vedic_mcp import transits
 
 REAL = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 REQUIRED = {"Sun": 5.0, "Moon": 6.0, "Mars": 5.0, "Mercury": 7.0, "Jupiter": 6.5, "Venus": 5.5, "Saturn": 5.0}  # rupas
@@ -104,7 +104,7 @@ def _times(jd_birth: float, lat: float, lon: float, tz) -> dict:
 
 def _last_sankranti(jd: float, sign_filter: int | None = None) -> float:
     """Julian day of the last time the sidereal Sun entered a sign (or a given sign) before jd."""
-    import forecast
+    from vedic_mcp import forecast
     cur = int(forecast._lon_speed(jd, "Sun")[0] // 30)
     target = cur if sign_filter is None else sign_filter
     j = jd

@@ -6,8 +6,8 @@ cancel it (combustion, debilitation, dusthana placement) and how the planets sit
 """
 from __future__ import annotations
 
-import divisional as dv
-import engine
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
 
 REAL = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 KENDRA, TRIKONA, DUSTHANA = (1, 4, 7, 10), (1, 5, 9), (6, 8, 12)

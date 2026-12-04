@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-import chart
-import core
+from vedic_mcp import chart
+from vedic_mcp import core
 
 IST = chart.IST
 MAX_EVENTS = 500

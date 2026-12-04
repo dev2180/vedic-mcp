@@ -5,14 +5,14 @@ Interpretation is deliberately absent: classical facts and structured results on
 """
 from __future__ import annotations
 
-import account
-import ambiguity
-import anim
-import dasha as dasha_engine
-import divisional as dv
-import engine
-import snapshot as snap
-import transits
+from vedic_mcp import account
+from vedic_mcp import ambiguity
+from vedic_mcp import anim
+from vedic_mcp import dasha as dasha_engine
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
+from vedic_mcp import snapshot as snap
+from vedic_mcp import transits
 
 
 def _chart(natal_iso, lat, lon, token, request):
@@ -67,7 +67,7 @@ def transit_timeline(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="",
 
 
 def moon_transit(natal_iso="", lat=0.0, lon=0.0, start_date="", days=30, token="", request=None) -> dict:
-    import forecast
+    from vedic_mcp import forecast
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     out = _wrap(iso, la, lo, source, {"moon": forecast.moon_forecast(iso, la, lo, start_date, int(days))})
     out.update(_anim(iso, la, lo, start_date, "", "Moon,Sun", min(int(days), 90)))
@@ -123,16 +123,17 @@ def jyotisha_context(natal_iso="", lat=0.0, lon=0.0, when_iso="", year_conventio
     return {"birth_source": source, **snap.context(chart, iso, la, lo, when_iso, year_convention)}
 
 
-def _anim(iso, la, lo, start="", end="", planets="", days=120, chart="", mode=""):
+def _anim(iso, la, lo, start="", end="", planets="", days=120, chart="", mode="", style="", layers=""):
     try:
-        return {"animation": anim.link(iso, la, lo, start, end, planets, days, chart, mode)}
+        return {"animation": anim.link(iso, la, lo, start, end, planets, days, chart, mode, style, layers)}
     except Exception as ex:  # noqa: BLE001 - an animation problem must never break the data result
         return {"animation": {"unavailable": str(ex)}}
 
 
-def transit_animation(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="", planets="", varga="", mode="", token="", request=None) -> dict:
+def transit_animation(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="", planets="", varga="", mode="", token="", request=None,
+                      style="", layers="") -> dict:
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
-    return {"birth_source": source, **_anim(iso, la, lo, start_date, end_date, planets, 120, varga, mode),
+    return {"birth_source": source, **_anim(iso, la, lo, start_date, end_date, planets, 120, varga, mode, style, layers),
             "meta": engine.meta(iso, la, lo)}
 
 
@@ -141,14 +142,14 @@ def transit_animation_data(natal_iso="", lat=0.0, lon=0.0, start_date="", end_da
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     d = anim.bundle(iso, la, lo, start_date, end_date, planets, charts, int(frames))
     return {"meta": engine.meta(iso, la, lo), "birth_source": source, "frames": len(d["times"]),
-            "animation_data": d, "layout": anim.LAYOUT, "guide": anim.GUIDE}
+            "animation_data": d, "layout": anim.LAYOUT, "layouts": __import__("vedic_mcp.chartkit", fromlist=["guide"]).guide(), "guide": anim.GUIDE}
 
 
 def transit_animation_html(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="", planets="", charts="D1,D9,D10",
-                           frames=120, varga="", mode="", token="", request=None) -> dict:
+                           frames=120, varga="", mode="", token="", request=None, style="", layers="") -> dict:
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     d = anim.bundle(iso, la, lo, start_date, end_date, planets, charts, int(frames))
-    html = anim.page_html(d, varga, mode)
+    html = anim.page_html(d, varga, mode, style, layers)
     return {"meta": engine.meta(iso, la, lo), "birth_source": source, "frames": len(d["times"]), "html_bytes": len(html),
             "html": html,
             "ai_instruction": ("Put the value of `html` verbatim into an HTML artifact, canvas or widget so the user sees the "
@@ -156,12 +157,31 @@ def transit_animation_html(natal_iso="", lat=0.0, lon=0.0, start_date="", end_da
                                "say so and use transit_animation for a link or transit_animation_data to describe it.")}
 
 
+# ------------------------------------------------------------------ charts in any style
+def chart_layouts(style="all") -> dict:
+    from vedic_mcp import chartkit
+    g = chartkit.guide()
+    if style and style != "all":
+        if style not in g["styles"]:
+            raise ValueError(f"style must be all or one of {', '.join(g['styles'])}")
+        g = {**g, "styles": {style: g["styles"][style]}}
+    return g
+
+
+def render_chart(natal_iso="", lat=0.0, lon=0.0, style="north", charts="D1", reference="lagna", when_iso="",
+                 layers="natal,transit,retro", planets="", token="", request=None) -> dict:
+    from vedic_mcp import chartkit
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return {"meta": engine.meta(iso, la, lo), "birth_source": source,
+            **chartkit.render(chart, iso, style, charts, reference, when_iso, layers, planets)}
+
+
 # ------------------------------------------------------------------ Phase 1/2 tools
-import ashtakavarga as _av
-import p2 as _p2
-import strength as _st
-import yogas as _yg
-import transits as _tr
+from vedic_mcp import ashtakavarga as _av
+from vedic_mcp import p2 as _p2
+from vedic_mcp import strength as _st
+from vedic_mcp import yogas as _yg
+from vedic_mcp import transits as _tr
 
 
 def _natal_tool(fn, natal_iso, lat, lon, token, request, key=None):

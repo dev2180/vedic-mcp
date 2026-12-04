@@ -128,3 +128,19 @@ def take_refresh(token_hash: str) -> dict | None:
     # opportunistic cleanup of expired rows
     _req("DELETE", "vedic_refresh", {"expires_at": f"lt.{_now()}"}, prefer="return=minimal")
     return rows[0]
+
+
+# ----------------------------------------------------------------- reports
+def add_report(row: dict) -> dict:
+    rows = _req("POST", "vedic_reports", None, row, "return=representation")
+    return rows[0] if rows else {}
+
+
+def list_reports(orcid: str | None, status: str, limit: int) -> list:
+    params = {"select": "id,created_at,severity,tool_name,summary,details,expected,context,status,client",
+              "order": "created_at.desc", "limit": str(limit)}
+    if orcid:
+        params["orcid"] = f"eq.{orcid}"
+    if status != "all":
+        params["status"] = f"eq.{status}"
+    return _req("GET", "vedic_reports", params)

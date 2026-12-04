@@ -1,7 +1,10 @@
 import os, sys, json
 os.environ.setdefault("ORCID_CLIENT_SECRET", "test-secret")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import anim, oauth, api_tools, engine
+from vedic_mcp import anim
+from vedic_mcp import oauth
+from vedic_mcp import api_tools
+from vedic_mcp import engine
 fails = 0
 def ok(c, m):
     global fails; print(("PASS " if c else "FAIL ") + m); fails += (not c)
@@ -31,7 +34,7 @@ for kw in (("D9,D10", "overlay"), ("D9", "sideways"), ("D11", "overlay")):
     except ValueError: ok(True, f"bad chart/mode {kw} raises")
 d = anim.build_data(oauth.unseal("anim", tok))
 v = d["vargas"]
-ok(set(v) == {f"D{n}" for n in __import__("divisional").SUPPORTED} and len(v["D9"]["tr"]["Saturn"]) == len(d["times"]), "per-varga transit signs for every frame")
+ok(set(v) == {f"D{n}" for n in __import__("vedic_mcp.divisional", fromlist=["x"]).SUPPORTED} and len(v["D9"]["tr"]["Saturn"]) == len(d["times"]), "per-varga transit signs for every frame")
 ok(v["D9"]["lagna"] == 8 and v["D1"]["lagna"] == 6 and v["D9"]["natal"]["Moon"] == 11, "natal varga signs match the engine (D9 lagna Sagittarius, Moon Pisces)")
 r = json.loads(api_tools.transit_animation_data(B, LA, LO, "2026-12-01", "2027-02-01", "Saturn,Jupiter", "D9", 60))["data"]
 ok(r["frames"] == 60 and set(r["animation_data"]["vargas"]) == {"D1", "D9"} and len(r["layout"]["houses"]) == 12 and r["guide"]["how_to_render"], "transit_animation_data: frames, D1+D9 only, layout, guide")

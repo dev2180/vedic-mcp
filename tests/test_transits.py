@@ -2,7 +2,8 @@
 import os, sys
 from datetime import datetime
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import engine, transits
+from vedic_mcp import engine
+from vedic_mcp import transits
 
 fails = 0
 def ok(cond, msg):

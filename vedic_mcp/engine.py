@@ -10,8 +10,8 @@ import copy
 import functools
 from datetime import datetime, timedelta, timezone
 
-import core
-import divisional as dv
+from vedic_mcp import core
+from vedic_mcp import divisional as dv
 
 SCHEMA = "vedic-mcp/1.0"
 PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]

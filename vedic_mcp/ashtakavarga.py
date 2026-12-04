@@ -5,7 +5,7 @@ Tables are the classical benefic-place lists (BPHS ch. 66-72). Each planet's tab
 """
 from __future__ import annotations
 
-import divisional as dv
+from vedic_mcp import divisional as dv
 
 REAL = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 CONTRIB = REAL + ["Lagna"]

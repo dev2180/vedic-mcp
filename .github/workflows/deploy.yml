@@ -25,5 +25,5 @@ jobs:
         run: >
           hf upload dev2180/vedic-mcp-space . .
           --repo-type=space
-          --exclude ".git/*" --exclude ".github/*" --exclude "tests/*"
+          --exclude ".git/*" --exclude ".github/*" --exclude "tests/*" --exclude "dist/*" --exclude "build/*" --exclude "*.egg-info/*"
           --commit-message "Deploy ${GITHUB_SHA::7} from GitHub Actions"

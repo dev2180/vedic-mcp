@@ -6,12 +6,12 @@ import copy
 from datetime import timedelta
 from functools import lru_cache
 
-import ambiguity
-import dasha
-import divisional as dv
-import engine
-import forecast
-import transits
+from vedic_mcp import ambiguity
+from vedic_mcp import dasha
+from vedic_mcp import divisional as dv
+from vedic_mcp import engine
+from vedic_mcp import forecast
+from vedic_mcp import transits
 
 SECTIONS = ["natal", "positions", "aspects", "dignity", "retro_combust", "houses", "divisional", "dasha", "transits",
             "upcoming", "panchanga", "ambiguity"]
@@ -52,7 +52,7 @@ def panchanga(birth_iso: str, when: str = "") -> dict:
     kar = int(diff // 6)                   # 0..59
     karana = ("Kimstughna" if kar == 0 else MOVABLE[(kar - 1) % 7] if 1 <= kar <= 56 else FIXED[kar - 57])
     yi = int(((sun + moon) % 360) // (360 / 27))
-    import core
+    from vedic_mcp import core
     mp = core._place(moon)
     return {"as_of": transits.iso(t), "tithi": forecast._tithi_name(ti), "tithi_number": ti + 1,
             "paksha": "Shukla" if ti < 15 else "Krishna", "moon_sun_elongation_deg": round(diff, 3),

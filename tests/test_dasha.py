@@ -2,7 +2,8 @@
 import os, random, sys
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import dasha, engine
+from vedic_mcp import dasha
+from vedic_mcp import engine
 
 fails = 0
 def ok(cond, msg):
