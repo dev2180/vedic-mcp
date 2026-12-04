@@ -236,13 +236,16 @@ def transit_triggers(natal_datetime_iso: str, natal_latitude: float, natal_longi
     return _run(go)
 
 def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, natal_longitude: float,
-                transcript_text: str = "", focus: str = "", part: int = 1) -> str:
+                transcript_text: str = "", focus: str = "", part: int = 1, mode: str = "auto", query: str = "",
+                section: str = "", from_time: str = "", to_time: str = "", description: str = "") -> str:
     """Use when the user shares a YouTube link and wants its teachings applied to their chart.
     Fetches the video's captions (or uses transcript_text you pass) and returns them with
     [mm:ss] timestamps together with this chart's context (planets, houses, yogas, current dasha,
     slow transits) and steps for applying the video. If captions cannot be fetched from the server,
-    status is degraded: get the transcript yourself (e.g. youtubetotranscript.com) or ask the user
-    to paste it, then call again with transcript_text. Long transcripts come in parts.
+    status is degraded: get the transcript yourself or ask the user to paste it, then call again with
+    transcript_text (plus description so chapters are found). LONG VIDEOS (hours): the default returns a MAP
+    (chapters, sub-sections, estimated times) and the section that matches this chart; then use mode=section
+    ('4/Libra', '4/overview'), mode=search (query) or mode=range (from_time/to_time) to read only what is needed.
 
     Args:
         video_url: YouTube link or 11-character video id.
@@ -251,12 +254,18 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
         natal_longitude: Birth longitude in decimal degrees.
         transcript_text: Optional transcript you already have; skips the server-side fetch.
         focus: Optional topic to concentrate on, e.g. "career" or "Saturn".
-        part: Transcript part to return (1 = first). Use the next value when told to continue.
+        part: Part number to return (1 = first). Use the next value when told to continue.
+        mode: auto (default), map, read, section, search or range.
+        query: Search words for mode=search.
+        section: For mode=section: chapter number, '<chapter>/<sign or overview>', or a sign name.
+        from_time: Start for mode=range as h:mm:ss.
+        to_time: End for mode=range as h:mm:ss.
+        description: The video description (with chapter lines like '0:25:45 Title') when you pass transcript_text.
     """
     def go():
         import video
         return video.apply_video(video_url, natal_datetime_iso, natal_latitude, natal_longitude,
-                                 transcript_text, focus, part)
+                                 transcript_text, focus, part, 12000, mode, query, section, from_time, to_time, description)
     return _run(go)
 
 

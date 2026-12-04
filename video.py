@@ -22,10 +22,24 @@ import chart
 import combos
 import core
 import forecast
+import vmap
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _PATTERNS = [r"youtu\.be/([A-Za-z0-9_-]{11})", r"[?&]v=([A-Za-z0-9_-]{11})",
              r"/(?:shorts|embed|live|v)/([A-Za-z0-9_-]{11})"]
+
+
+_META: dict = {}      # video id -> {title, description, duration_s, channel} when yt-dlp supplied it
+_CACHE: dict = {}     # video id -> {"text", "source", "map"} (a few recent videos, so paging does not refetch)
+
+
+def _remember(vid: str, text: str, source: str, description: str, duration_s) -> dict:
+    meta = _META.get(vid, {})
+    m = vmap.build(text, description or meta.get("description", ""), duration_s or meta.get("duration_s"))
+    _CACHE[vid] = {"text": text, "source": source, "map": m, "meta": meta}
+    while len(_CACHE) > 4:
+        _CACHE.pop(next(iter(_CACHE)))
+    return _CACHE[vid]
 
 
 def video_id(url: str) -> str:
@@ -80,6 +94,8 @@ def fetch_ytdlp(vid: str) -> str:
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
+            _META[vid] = {"title": info.get("title"), "description": info.get("description") or "",
+                          "duration_s": info.get("duration"), "channel": info.get("channel")}
             subs = info.get("requested_subtitles") or {}
             if not subs:
                 raise RuntimeError(f"no subtitles via client {clients[0]}")
@@ -173,48 +189,98 @@ GUIDE = ("How to apply: (1) list the video's concrete teachings/techniques with 
          "facts: call outlook, natal_combos, transit_triggers or moon_forecast for anything missing.")
 
 
+def _planet_houses(natal_iso, lat, lon):
+    import engine
+    c = engine.natal(natal_iso, lat, lon)
+    return {n: p["house"] for n, p in c["planets"].items()}, c["lagna"]["sign"]
+
+
+def _fetch(vid: str, transcript_text: str, description: str, duration_s) -> tuple:
+    """Return (entry, tried). Uses the cache; fetches only when nothing is cached or new text is supplied."""
+    tried = []
+    if (transcript_text or "").strip():
+        return _remember(vid, transcript_text.strip(), "supplied_by_caller", description, duration_s), tried
+    if vid in _CACHE:
+        return _CACHE[vid], tried
+    text, source = "", None
+    for name, fn in (("youtube_captions", fetch_captions), ("yt_dlp", fetch_ytdlp), ("supadata_api", fetch_supadata)):
+        if text:
+            break
+        try:
+            text, source = fn(vid), {"youtube_captions": "youtube_captions", "yt_dlp": "yt_dlp", "supadata_api": "supadata_api"}[name]
+        except Exception as exc:  # noqa: BLE001
+            tried.append(f"{name}: {type(exc).__name__}: {str(exc)[:200]}")
+    return (_remember(vid, text, source, description, duration_s) if text else None), tried
+
+
 def apply_video(video_url: str, natal_iso: str, lat: float, lon: float, transcript_text: str = "",
-                focus: str = "", part: int = 1, max_chars: int = 12000) -> dict:
+                focus: str = "", part: int = 1, max_chars: int = 12000, mode: str = "auto", query: str = "",
+                section: str = "", from_time: str = "", to_time: str = "", description: str = "",
+                duration_s: float = 0.0) -> dict:
+    """Modes: auto (short video: read; long video: map + the part that fits the chart), map, read, section,
+    search, range. See the tool docstring."""
     vid = video_id(video_url)
     max_chars = max(2000, min(int(max_chars), 40000))
     part = max(1, int(part))
-    tried, text, source = [], "", None
-    if (transcript_text or "").strip():
-        text, source = transcript_text.strip(), "supplied_by_caller"
-    else:
-        try:
-            text = fetch_captions(vid)
-            source = "youtube_captions"
-        except Exception as exc:  # noqa: BLE001
-            tried.append(f"youtube_captions: {type(exc).__name__}: {str(exc)[:160]}")
-        if not text:
-            try:
-                text = fetch_ytdlp(vid)
-                source = "yt_dlp"
-            except Exception as exc:  # noqa: BLE001
-                tried.append(f"yt_dlp: {type(exc).__name__}: {str(exc)[:200]}")
-        if not text:
-            try:
-                text = fetch_supadata(vid)
-                source = "supadata_api"
-            except Exception as exc:  # noqa: BLE001
-                tried.append(f"supadata_api: {type(exc).__name__}: {str(exc)[:160]}")
+    mode = (mode or "auto").lower()
+    entry, tried = _fetch(vid, transcript_text, description, duration_s or None)
     out = {"video_id": vid, "video_url": f"https://www.youtube.com/watch?v={vid}", "focus": focus,
-           "transcript_source": source, "how_to_apply": GUIDE}
-    if text:
-        total = max(1, -(-len(text) // max_chars))
-        out.update({"part": part, "total_parts": total,
-                    "transcript": text[(part - 1) * max_chars: part * max_chars]})
-        if part < total:
-            out["next"] = f"call again with part={part + 1} to continue the transcript"
+           "how_to_apply": GUIDE}
+    if entry is None:
+        out.update({"_degraded": True, "transcript": None, "transcript_errors": tried,
+                    "what_to_do": ("Server could not fetch captions (YouTube often blocks cloud IPs). Get the transcript "
+                                   "yourself and call again with transcript_text (and description = the video description so "
+                                   "chapters are found). For a very long video, set SUPADATA_API_KEY on the Space instead.")})
     else:
-        out["_degraded"] = True
-        out["transcript"] = None
-        out["transcript_errors"] = tried
-        out["what_to_do"] = ("Server could not fetch captions (YouTube often blocks cloud IPs). Get the "
-                             "transcript yourself (e.g. open https://youtubetotranscript.com/transcript?v="
-                             f"{vid}&current_language_code=en, or ask the user to paste it) and call this tool "
-                             "again with transcript_text.")
+        m, text = entry["map"], entry["map"]["_clean"]
+        out["transcript_source"], out["total_chars"] = entry["source"], len(text)
+        if entry["meta"].get("title"):
+            out["title"] = entry["meta"]["title"]
+        long = len(text) > max_chars
+        if mode == "auto":
+            mode = "map" if long else "read"
+        if mode == "read":
+            total = max(1, -(-len(text) // max_chars))
+            out.update({"part": part, "total_parts": total, "transcript": text[(part - 1) * max_chars: part * max_chars]})
+            if part < total:
+                out["next"] = f"call again with part={part + 1}; for a long video prefer mode=map then mode=section"
+        elif mode == "map":
+            out["map"] = vmap.public(m)
+            out["how_to_navigate"] = ("This transcript is too long to read at once. Use mode=section with section='<chapter number>' or "
+                                      "'<chapter>/<sign>' (e.g. '4/Libra' or '4/overview'), mode=search with query, or mode=range "
+                                      "with from_time/to_time (h:mm:ss). Times marked estimate are interpolated, not exact.")
+            try:
+                ph, lag = _planet_houses(natal_iso, lat, lon)
+                hit = vmap.match_for_chart(m, ph, lag, focus.split()[0].capitalize() if focus else "")
+            except Exception as exc:  # noqa: BLE001
+                hit, out["chart_match_error"] = None, f"{type(exc).__name__}: {exc}"
+            if hit and hit["section"]:
+                ov_end = hit["section"]["char_start"]
+                budget = max_chars // 2
+                out["chart_match"] = {"why": f"{hit['planet']} is in house {hit['house']} and the lagna is {hit['lagna']} in this chart",
+                                      "chapter": hit["chapter"]["title"], "section": hit["section"]["name"],
+                                      "section_start_estimate": hit["section"]["start"],
+                                      "overview": vmap.get_slice(m, hit["chapter"]["char_start"], ov_end, budget),
+                                      "ascendant_section": vmap.get_slice(m, hit["section"]["char_start"], hit["section"]["char_end"], budget)}
+            elif hit is None and "chart_match_error" not in out:
+                out["chart_match"] = None
+        elif mode == "section":
+            f = vmap.find_section(m, section)
+            if not f:
+                out["error"] = f"section {section!r} not found; use mode=map to list chapters and sections"
+            else:
+                label, a, b = f
+                out["section"] = {"label": label, **vmap.get_slice(m, a, b, max_chars, part)}
+        elif mode == "search":
+            out["search"] = {"query": query, "hits": vmap.search(m, query)}
+        elif mode == "range":
+            try:
+                a, b = vmap.time_to_char(m, vmap.to_seconds(from_time or "0:00")), vmap.time_to_char(m, vmap.to_seconds(to_time or m["duration"]))
+                out["range"] = {"timing": m["timing"], **vmap.get_slice(m, a, max(a, b), max_chars, part)}
+            except Exception as exc:  # noqa: BLE001
+                out["error"] = f"bad time range: {exc}"
+        else:
+            out["error"] = f"unknown mode {mode!r}: auto, map, read, section, search, range"
     try:
         out["chart_context"] = chart_context(natal_iso, lat, lon)
     except Exception as exc:  # noqa: BLE001
