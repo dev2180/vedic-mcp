@@ -33,4 +33,11 @@ d = anim.build_data(oauth.unseal("anim", tok))
 v = d["vargas"]
 ok(set(v) == {f"D{n}" for n in __import__("divisional").SUPPORTED} and len(v["D9"]["tr"]["Saturn"]) == len(d["times"]), "per-varga transit signs for every frame")
 ok(v["D9"]["lagna"] == 8 and v["D1"]["lagna"] == 6 and v["D9"]["natal"]["Moon"] == 11, "natal varga signs match the engine (D9 lagna Sagittarius, Moon Pisces)")
+r = json.loads(api_tools.transit_animation_data(B, LA, LO, "2026-12-01", "2027-02-01", "Saturn,Jupiter", "D9", 60))["data"]
+ok(r["frames"] == 60 and set(r["animation_data"]["vargas"]) == {"D1", "D9"} and len(r["layout"]["houses"]) == 12 and r["guide"]["how_to_render"], "transit_animation_data: frames, D1+D9 only, layout, guide")
+h = json.loads(api_tools.transit_animation_html(B, LA, LO, "2026-12-01", "2027-02-01", "Saturn,Jupiter", "D1,D9", 60, "D9", "natal"))["data"]
+ok(h["html"].startswith("<!doctype html>") and "window.__DATA__=" in h["html"] and h["html_bytes"] < 60000, f"transit_animation_html self-contained ({h['html_bytes']} bytes)")
+ok("</script><script" not in h["html"].split("window.__DATA__=")[1].split("</script>")[0], "embedded data cannot break out of its script tag")
+open("/tmp/embedded.html", "w").write(h["html"])
+ok(json.loads(api_tools.transit_animation_data(B, LA, LO, "2026-12-01", "", "", "D11", 60))["status"] != "ok", "bad chart rejected")
 print("ALL PASSED" if not fails else f"{fails} FAILED"); sys.exit(bool(fails))

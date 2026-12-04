@@ -134,3 +134,23 @@ def transit_animation(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date=""
     chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
     return {"birth_source": source, **_anim(iso, la, lo, start_date, end_date, planets, 120, varga, mode),
             "meta": engine.meta(iso, la, lo)}
+
+
+def transit_animation_data(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="", planets="", charts="D1,D9,D10",
+                           frames=120, token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    d = anim.bundle(iso, la, lo, start_date, end_date, planets, charts, int(frames))
+    return {"meta": engine.meta(iso, la, lo), "birth_source": source, "frames": len(d["times"]),
+            "animation_data": d, "layout": anim.LAYOUT, "guide": anim.GUIDE}
+
+
+def transit_animation_html(natal_iso="", lat=0.0, lon=0.0, start_date="", end_date="", planets="", charts="D1,D9,D10",
+                           frames=120, varga="", mode="", token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    d = anim.bundle(iso, la, lo, start_date, end_date, planets, charts, int(frames))
+    html = anim.page_html(d, varga, mode)
+    return {"meta": engine.meta(iso, la, lo), "birth_source": source, "frames": len(d["times"]), "html_bytes": len(html),
+            "html": html,
+            "ai_instruction": ("Put the value of `html` verbatim into an HTML artifact, canvas or widget so the user sees the "
+                               "animation play in the chat. It is self-contained (no network). If the client cannot run HTML, "
+                               "say so and use transit_animation for a link or transit_animation_data to describe it.")}

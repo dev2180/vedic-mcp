@@ -374,6 +374,63 @@ def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     return _run(go)
 
 
+def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                           start_date: str = "", end_date: str = "", planets: str = "", charts: str = "D1,D9,D10",
+                           frames: int = 120, token: str = "", request: gr.Request = None) -> str:
+    """Raw animation material so you can build the transit animation yourself: evenly spaced frames with
+    every transiting planet's longitude and retrograde flag, the natal and transit sign of each planet in each
+    requested divisional chart, ingress/station/conjunction events, the North Indian chart geometry (house
+    polygons and label points) and a short render guide. Facts only; draw them in whatever way the client
+    supports.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        start_date: Window start, YYYY-MM-DD; empty means now.
+        end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
+        planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
+        charts: Divisional charts to include, e.g. "D1,D9,D10" (D1 is always added). More charts = more data.
+        frames: Number of frames, 2 to 700. Default 120.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.transit_animation_data(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date,
+                                               planets, charts, frames, token, request)
+    return _run(go)
+
+
+def transit_animation_html(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                           start_date: str = "", end_date: str = "", planets: str = "", charts: str = "D1,D9,D10",
+                           frames: int = 120, chart: str = "D1", mode: str = "overlay", token: str = "",
+                           request: gr.Request = None) -> str:
+    """A complete, self-contained HTML page (no network needed) that animates the transits on a North Indian
+    diamond chart: switchable divisional charts, natal / transit / overlay modes, play/pause, speed, scrubber,
+    live house table and event pop-ups. Put the returned `html` verbatim into an artifact, canvas or HTML
+    widget so the user watches it play in the chat. Use this whenever transits are discussed and the client
+    can show HTML; otherwise use transit_animation (link).
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        start_date: Window start, YYYY-MM-DD; empty means now.
+        end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
+        planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
+        charts: Divisional charts the page can switch between, e.g. "D1,D9,D10". Fewer = smaller page.
+        frames: Number of frames, 2 to 700. Default 120 keeps the page small.
+        chart: Divisional chart shown first (must be one of `charts`).
+        mode: "natal", "transit" or "overlay". Default overlay.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.transit_animation_html(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date,
+                                               planets, charts, frames, chart, mode, token, request)
+    return _run(go)
+
+
 def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                       start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1",
                       mode: str = "overlay", token: str = "", request: gr.Request = None) -> str:
@@ -616,7 +673,7 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
-         divisional_charts, planet_across_charts, transit_animation, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
+         divisional_charts, planet_across_charts, transit_animation, transit_animation_data, transit_animation_html, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          save_profile, my_profile, my_updates, forget_me]
 

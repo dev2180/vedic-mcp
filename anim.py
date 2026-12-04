@@ -22,9 +22,8 @@ COLORS = {"Sun": "#ffc857", "Moon": "#e8eaf6", "Mars": "#ff6b5a", "Mercury": "#7
 DEFAULT_PLANETS = ["Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]
 
 
-def link(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "", planets: str = "",
-         days: int = 0, chart: str = "", mode: str = "") -> dict:
-    """Signed animation URL for a window. days>0 is used when end is empty."""
+def _payload(birth_iso: str, lat: float, lon: float, start: str, end: str, planets: str, days: int) -> dict:
+    """Validated window description shared by the link and the self-contained tools."""
     tz = transits.birth_tz(birth_iso)
     s = transits.when_dt(start, tz)
     names = [x.strip().title() for x in planets.split(",") if x.strip()] or list(DEFAULT_PLANETS)
@@ -39,8 +38,15 @@ def link(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "",
         raise ValueError("animation window is limited to 3660 days")
     if "Moon" in names and span > 90:
         raise ValueError("a window with the Moon is limited to 90 days; drop the Moon or shorten the window")
-    tok = oauth.seal(PURPOSE, {"b": birth_iso, "la": lat, "lo": lon, "s": transits.iso(s), "e": transits.iso(e),
-                               "p": names}, ttl=TTL)
+    return {"b": birth_iso, "la": lat, "lo": lon, "s": transits.iso(s), "e": transits.iso(e), "p": names}
+
+
+def link(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "", planets: str = "",
+         days: int = 0, chart: str = "", mode: str = "") -> dict:
+    """Signed animation URL for a window. days>0 is used when end is empty."""
+    pl = _payload(birth_iso, lat, lon, start, end, planets, days)
+    s, e, names = pl["s"], pl["e"], pl["p"]
+    tok = oauth.seal(PURPOSE, pl, ttl=TTL)
     url = f"{oauth.base()}/anim?t={tok}"
     if chart:
         import divisional as dv
@@ -52,7 +58,7 @@ def link(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "",
         if mode not in ("natal", "transit", "overlay"):
             raise ValueError("mode must be natal, transit or overlay")
         url += f"&m={mode}"
-    return {"url": url, "window": {"from": transits.iso(s), "to": transits.iso(e)}, "planets": names,
+    return {"url": url, "window": {"from": s, "to": e}, "planets": names,
             "expires_in_days": 7,
             "ai_instruction": ("Give the user this link and say it opens a live North Indian (diamond) chart animation of the transit window "
                                "(switch D1/D9/D10/any varga, natal / transit / overlay, play/pause, speed, scrub, events as they pass). It cannot be embedded inline in the "
@@ -60,15 +66,15 @@ def link(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "",
             "note": "Rendered in the browser from this server's own ephemeris; positions are sidereal Lahiri."}
 
 
-def build_data(p: dict) -> dict:
+def build_data(p: dict, vargas: list[int] | None = None, max_frames: int = MAX_FRAMES) -> dict:
     chart = engine.natal(p["b"], p["la"], p["lo"])
     tz = transits.birth_tz(p["b"])
     s = transits.when_dt(p["s"], tz)
     e = transits.when_dt(p["e"], tz)
     jd0, jd1 = transits.to_jd(s), transits.to_jd(e)
     names = [n for n in p["p"] if n in engine.PLANETS]
-    n_frames = min(MAX_FRAMES, max(60, int((jd1 - jd0) / (0.25 if "Moon" in names else 1.0)) + 1))
-    n_frames = min(n_frames, MAX_FRAMES)
+    n_frames = min(max_frames, max(60, int((jd1 - jd0) / (0.25 if "Moon" in names else 1.0)) + 1))
+    n_frames = max(2, min(n_frames, MAX_FRAMES))
     step = (jd1 - jd0) / (n_frames - 1)
     times, lons, retro = [], {n: [] for n in names}, {n: [] for n in names}
     for k in range(n_frames):
@@ -92,8 +98,9 @@ def build_data(p: dict) -> dict:
             events.append({"t": x["time"], "text": txt})
     import divisional as dv
     N = chart["planets"]
+    want = list(dict.fromkeys([1] + (vargas or dv.SUPPORTED)))
     vargas = {}
-    for n in dv.SUPPORTED:
+    for n in want:
         lag = dv.amsa(chart["lagna"]["longitude"], n)["sign_index"]
         vargas[f"D{n}"] = {
             "name": dv.NAMES[n], "topic": dv.TOPIC[n], "lagna": lag,
@@ -130,6 +137,42 @@ async def page(request):
 def attach(app) -> None:
     from starlette.routing import Route
     app.router.routes[0:0] = [Route("/anim", page, methods=["GET"]), Route("/anim/data", data, methods=["GET"])]
+
+
+def page_html(data: dict | None = None, chart: str = "", mode: str = "") -> str:
+    """The whole animation as one self-contained HTML string. With data, nothing is fetched (works in any sandbox)."""
+    if data is None:
+        return PAGE
+    d = dict(data)
+    if chart:
+        d["chart"] = chart
+    if mode:
+        d["mode"] = mode
+    blob = json.dumps(d, separators=(",", ":")).replace("</", "<\\/")
+    return PAGE.replace("<script>\n(async()", f"<script>window.__DATA__={blob};</script>\n<script>\n(async()", 1)
+
+
+# Geometry for AI that wants to draw the North Indian chart itself (400 x 400 canvas, house 1 = top kite)
+LAYOUT = {
+    "canvas": [400, 400],
+    "rule": "house h shows sign ((lagna_sign + h - 1) % 12) + 1; houses run anticlockwise from the top kite",
+    "outer_square": [[0, 0], [400, 0], [400, 400], [0, 400]],
+    "inner_diamond": [[200, 0], [400, 200], [200, 400], [0, 200]],
+    "diagonals": [[[0, 0], [400, 400]], [[400, 0], [0, 400]]],
+    "houses": {
+        "1": {"polygon": [[200, 0], [300, 100], [200, 200], [100, 100]], "planets_at": [200, 64], "sign_label_at": [200, 186]},
+        "2": {"polygon": [[0, 0], [200, 0], [100, 100]], "planets_at": [100, 30], "sign_label_at": [100, 84]},
+        "3": {"polygon": [[0, 0], [100, 100], [0, 200]], "planets_at": [30, 100], "sign_label_at": [84, 104]},
+        "4": {"polygon": [[0, 200], [100, 100], [200, 200], [100, 300]], "planets_at": [64, 200], "sign_label_at": [116, 205]},
+        "5": {"polygon": [[0, 200], [100, 300], [0, 400]], "planets_at": [30, 300], "sign_label_at": [84, 304]},
+        "6": {"polygon": [[0, 400], [100, 300], [200, 400]], "planets_at": [100, 370], "sign_label_at": [100, 322]},
+        "7": {"polygon": [[200, 400], [100, 300], [200, 200], [300, 300]], "planets_at": [200, 336], "sign_label_at": [200, 222]},
+        "8": {"polygon": [[200, 400], [300, 300], [400, 400]], "planets_at": [300, 370], "sign_label_at": [300, 322]},
+        "9": {"polygon": [[400, 400], [300, 300], [400, 200]], "planets_at": [370, 300], "sign_label_at": [316, 304]},
+        "10": {"polygon": [[400, 200], [300, 300], [200, 200], [300, 100]], "planets_at": [336, 200], "sign_label_at": [284, 205]},
+        "11": {"polygon": [[400, 200], [300, 100], [400, 0]], "planets_at": [370, 100], "sign_label_at": [316, 104]},
+        "12": {"polygon": [[400, 0], [300, 100], [200, 0]], "planets_at": [300, 30], "sign_label_at": [300, 84]}},
+}
 
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -171,10 +214,10 @@ padding:9px 18px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-ev
 <script>
 (async()=>{
 const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id),t=new URL(location).searchParams.get("t");
-const r=await fetch("/anim/data?t="+encodeURIComponent(t||""));const D=await r.json();
+const D=window.__DATA__||await (await fetch("/anim/data?t="+encodeURIComponent(t||""))).json();
 if(D.error){$("err").textContent=D.error;$("sub").textContent="";return}
 const ab={Sun:"Su",Moon:"Mo",Mars:"Ma",Mercury:"Me",Jupiter:"Ju",Venus:"Ve",Saturn:"Sa",Rahu:"Ra",Ketu:"Ke"},SG=D.signs;
-const C=ab,V=D.vargas;let cur="D1",mode="overlay";
+const C=ab,V=D.vargas;let cur="D1",mode=D.mode||"overlay";if(D.chart&&V[D.chart])cur=D.chart;
 const S=$("ch");function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||S).appendChild(e);return e}
 // geometry of the 12 houses (400 x 400), house 1 = top kite, anticlockwise
 const Pt=(...a)=>a.map(p=>p.join(",")).join(" ");
@@ -198,7 +241,7 @@ const fmt=s=>new Date(s).toLocaleDateString(undefined,{year:"numeric",month:"sho
 $("sub").textContent=fmt(D.window.from)+" → "+fmt(D.window.to)+" · "+D.planets.length+" transiting planets";
 function mk(id,items,fn,on){const b=$(id);b.innerHTML="";items.forEach(([v,lab])=>{const x=document.createElement("button");x.textContent=lab;x.dataset.v=v;x.onclick=()=>{fn(v);[...b.children].forEach(c=>c.classList.toggle("on",c.dataset.v===v))};if(v===on)x.classList.add("on");b.appendChild(x)})}
 mk("mb",[["natal","Natal"],["transit","Transit"],["overlay","Overlay"]],v=>{mode=v},mode);
-const quick=["D1","D9","D10"];mk("vb",quick.map(v=>[v,v]),v=>{cur=v;sel.value=v;[...$("vb").children].forEach(c=>c.classList.toggle("on",c.dataset.v===v))},cur);
+const quick=["D1","D9","D10"].filter(k=>V[k]);mk("vb",quick.map(v=>[v,v]),v=>{cur=v;sel.value=v;[...$("vb").children].forEach(c=>c.classList.toggle("on",c.dataset.v===v))},cur);
 const sel=document.createElement("select");Object.keys(V).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k+" "+V[k].name;sel.appendChild(o)});
 sel.onchange=()=>{cur=sel.value;[...$("vb").children].forEach(c=>{if(c.tagName=="BUTTON")c.classList.toggle("on",c.dataset.v===cur)})};$("vb").appendChild(sel);
 const tb=document.querySelector("#tbl tbody");D.planets.forEach(n=>{const tr=document.createElement("tr");tr.innerHTML=`<td><span class="dot" style="background:${D.colors[n]}"></span>${n}</td><td></td><td></td><td></td>`;tb.appendChild(tr);D["row_"+n]=tr});
@@ -226,3 +269,30 @@ const sp=new URL(location).searchParams;if(sp.get("v")&&V[sp.get("v")]){cur=sp.g
 if(["natal","transit","overlay"].includes(sp.get("m"))){mode=sp.get("m");[...$("mb").children].forEach(c=>c.classList.toggle("on",c.dataset.v===mode))}
 requestAnimationFrame(tick)})();
 </script></body></html>"""
+
+
+GUIDE = {
+    "what": "Facts for drawing a North Indian (diamond) transit animation. Positions are sidereal Lahiri, whole-sign.",
+    "data_schema": {
+        "times": "ISO time of each frame (birth timezone), evenly spaced",
+        "lons": "planet -> sidereal longitude (deg) per frame",
+        "retro": "planet -> 1 if retrograde at that frame",
+        "vargas": "D<n> -> {lagna: sign index 0-11, natal: planet -> sign index, tr: planet -> string, one hex digit (0-b) per frame = transit sign index in that varga}",
+        "events": "ingresses, stations, conjunctions with time and text",
+        "sign_index": "0 Aries ... 11 Pisces; house in a chart = ((sign - lagna) % 12) + 1"},
+    "how_to_render": [
+        "Easiest: call transit_animation_html and put the returned html in an artifact/canvas/HTML file or an HTML-capable widget; it is self-contained and animates by itself.",
+        "Custom: draw LAYOUT (house polygons and label points), place natal planets in regular text and transiting planets in bold, and step an index through times at 10-30 frames per second.",
+        "If the client cannot run HTML, render 4-8 stills (one per ingress/station event) from the same data, or describe the movement from events."],
+    "do_not": ["do not invent positions; use the data as returned", "do not change the divisional or sign rules"],
+}
+
+
+def bundle(birth_iso: str, lat: float, lon: float, start: str = "", end: str = "", planets: str = "",
+           charts: str = "D1,D9,D10", frames: int = 120, days: int = 120) -> dict:
+    import divisional as dv
+    pl = _payload(birth_iso, lat, lon, start, end, planets, days)
+    facs = dv.parse_charts(charts or "D1,D9,D10")
+    if not 2 <= int(frames) <= MAX_FRAMES:
+        raise ValueError(f"frames must be between 2 and {MAX_FRAMES}")
+    return build_data(pl, facs, int(frames))
