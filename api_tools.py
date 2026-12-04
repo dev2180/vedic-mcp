@@ -10,7 +10,7 @@ import gradio as gr
 
 import core
 
-DEFAULTS = {"planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
+DEFAULTS = {"activity": "general", "topic": "general", "tz_offset": "+05:30", "planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
             "latitude": 28.9845, "natal_latitude": 28.9845, "longitude": 77.7064, "natal_longitude": 77.7064}
 
 
@@ -670,11 +670,179 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
     return _run(go)
 
 
+def shadbala(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Six-fold planetary strength (Shadbala, BPHS): sthana, dig, kala, cheshta, naisargika, drik bala in virupas/rupas, ratio to the required minimum, Ishta/Kashta phala, rank. Strength is calculation; what it means is for the AI to interpret. Formula choices are listed in conventions (other software differs).
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.shadbala(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def ashtakavarga(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Parashari Bhinnashtakavarga for the seven planets and Sarvashtakavarga by sign and house, with each planet's own bindus and strongest/weakest houses. Reductions (shodhana) are not computed.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.ashtakavarga(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def yoga_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Classical yogas (Pancha Mahapurusha, Gaja Kesari, Budha-Aditya, Raja, Dhana, Viparita Raja, Neecha Bhanga, Parivartana, Moon yogas, Kala Sarpa...). Each entry shows the rule, whether it is formed, the exact evidence, weakening factors and D9 placement. Both formed and not-formed yogas are listed.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.yoga_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def arudha_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Arudha padas A1-A12 (Arudha Lagna, Dara Pada A7, Upapada A12) with the derivation and the exception rule applied, occupants, and house from lagna and from AL.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.arudha_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def nakshatra_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Nakshatra of the Lagna and every planet: pada, navamsa, lord and its placement, plus traditional deity, gana, yoni and symbol (labelled tradition).
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.nakshatra_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def spiritual_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Atmakaraka and chara karakas (7- and 8-karaka schemes), Karakamsha, and the 4th/5th/8th/9th/12th houses with lords and occupants, plus Jupiter, Ketu and Saturn. Data for interpretation only.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.spiritual_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def upaya_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+ token: str = "", request: gr.Request = None) -> str:
+    """Traditional remedies (deity, mantra, day, gemstone, charity, fast) for planets that are debilitated, combust, in a dusthana, retrograde malefics, or the running dasha lords. Remedies are tradition, not calculation or prescription.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.upaya_analysis(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+def panchanga(when_iso: str = "", latitude: float = 28.6139, longitude: float = 77.2090, tz_offset: str = "+05:30",
+              request: gr.Request = None) -> str:
+    """Full panchanga for a place and moment: sunrise-based vara, sunrise/sunset, tithi, nakshatra, yoga, karana at sunrise and at the
+    requested time with their end times, Rahu kaala, Yamaganda, Gulika, Abhijit muhurta. Empty when_iso = now.
+
+    Args:
+        when_iso: Moment with UTC offset (empty = now in tz_offset).
+        latitude: Place latitude in decimal degrees (default New Delhi).
+        longitude: Place longitude in decimal degrees (default New Delhi).
+        tz_offset: UTC offset such as +05:30, used when when_iso is empty and for local times.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.panchanga(when_iso, latitude, longitude, tz_offset, request)
+    return _run(go)
+
+
+def muhurta(activity: str = "general", start_date: str = "", days: int = 7, latitude: float = 28.6139,
+            longitude: float = 77.2090, tz_offset: str = "+05:30", request: gr.Request = None) -> str:
+    """Rank days for starting an activity (general, travel, business, marriage, study, housewarming) from classical rules:
+    weekday, nakshatra, tithi, yoga, karana, with avoid periods and the Abhijit window. Every score line names the rule used.
+
+    Args:
+        activity: general, travel, business, marriage, study or housewarming.
+        start_date: First day (YYYY-MM-DD or ISO with offset); empty = today.
+        days: Number of days to scan (1-31).
+        latitude: Place latitude in decimal degrees.
+        longitude: Place longitude in decimal degrees.
+        tz_offset: UTC offset such as +05:30.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.muhurta(activity, start_date, days, latitude, longitude, tz_offset, request)
+    return _run(go)
+
+
+def prashna(question_iso: str = "", latitude: float = 28.6139, longitude: float = 77.2090, topic: str = "general",
+            tz_offset: str = "+05:30", request: gr.Request = None) -> str:
+    """Horary (Prashna) chart for the moment a question is asked: lagna, Moon, lagna lord, lord and occupants of the topic house and
+    their link. Topics: career, money, marriage, health, education, children, travel, property, legal, general.
+
+    Args:
+        question_iso: Moment of the question with UTC offset (empty = now).
+        latitude: Latitude where the question is asked.
+        longitude: Longitude where the question is asked.
+        topic: career, money, marriage, health, education, children, travel, property, legal or general.
+        tz_offset: UTC offset such as +05:30 when question_iso is empty.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.prashna(question_iso, latitude, longitude, topic, tz_offset, request)
+    return _run(go)
+
+
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
          divisional_charts, planet_across_charts, transit_animation, transit_animation_data, transit_animation_html, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
+         shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
+         upaya_analysis, panchanga, muhurta, prashna,
          save_profile, my_profile, my_updates, forget_me]
 
 

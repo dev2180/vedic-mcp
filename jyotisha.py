@@ -154,3 +154,67 @@ def transit_animation_html(natal_iso="", lat=0.0, lon=0.0, start_date="", end_da
             "ai_instruction": ("Put the value of `html` verbatim into an HTML artifact, canvas or widget so the user sees the "
                                "animation play in the chat. It is self-contained (no network). If the client cannot run HTML, "
                                "say so and use transit_animation for a link or transit_animation_data to describe it.")}
+
+
+# ------------------------------------------------------------------ Phase 1/2 tools
+import ashtakavarga as _av
+import p2 as _p2
+import strength as _st
+import yogas as _yg
+import transits as _tr
+
+
+def _natal_tool(fn, natal_iso, lat, lon, token, request, key=None):
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return _wrap(iso, la, lo, source, {key or "result": fn(chart, iso, la, lo)})
+
+
+def shadbala(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return _wrap(iso, la, lo, source, _st.shadbala(chart, iso, la, lo))
+
+
+def ashtakavarga(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    return _natal_tool(lambda c, i, a, o: _av.compute(c), natal_iso, lat, lon, token, request, "ashtakavarga")
+
+
+def yoga_analysis(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    return _natal_tool(lambda c, i, a, o: _yg.analyze(c), natal_iso, lat, lon, token, request, "yogas")
+
+
+def arudha_analysis(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    return _natal_tool(lambda c, i, a, o: _p2.arudha(c), natal_iso, lat, lon, token, request, "arudha")
+
+
+def nakshatra_analysis(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    return _natal_tool(lambda c, i, a, o: _p2.nakshatra_analysis(c), natal_iso, lat, lon, token, request, "nakshatra")
+
+
+def spiritual_analysis(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    return _natal_tool(lambda c, i, a, o: _p2.spiritual(c), natal_iso, lat, lon, token, request, "spiritual")
+
+
+def upaya_analysis(natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    def f(c, iso, a, o):
+        try:
+            run = dasha_engine.vimshottari(c, iso, engine.DEFAULT_DASHA_YEAR, "antar", None, None, "", False)["running"]
+            lords = [run[k]["lord"] for k in ("mahadasha", "antardasha") if k in run]
+        except Exception:
+            lords = []
+        return _p2.upaya(c, lords)
+    return _natal_tool(f, natal_iso, lat, lon, token, request, "upaya")
+
+
+def panchanga(when_iso="", lat=28.6139, lon=77.2090, tz_offset="+05:30", request=None) -> dict:
+    return {"panchanga": _p2.panchanga_full(lat, lon, "2000-01-01T00:00:00" + tz_offset, when_iso),
+            "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation (no interpretation)"}}
+
+
+def muhurta(activity="general", start_date="", days=7, lat=28.6139, lon=77.2090, tz_offset="+05:30", request=None) -> dict:
+    return {"muhurta": _p2.muhurta(activity, lat, lon, "2000-01-01T00:00:00" + tz_offset, start_date, int(days)),
+            "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation + traditional rules (labelled)"}}
+
+
+def prashna(question_iso="", lat=28.6139, lon=77.2090, topic="general", tz_offset="+05:30", request=None) -> dict:
+    q = question_iso or _tr.iso(_tr.when_dt("", _tr.birth_tz("2000-01-01T00:00:00" + tz_offset)))
+    return {"prashna": _p2.prashna(q, lat, lon, topic), "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation"}}
