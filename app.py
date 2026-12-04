@@ -135,4 +135,9 @@ if __name__ == "__main__":
         oauth.attach(demo.app)
     except Exception as exc:  # noqa: BLE001
         print(f"oauth routes not attached: {exc}")
+    try:
+        import anim
+        anim.attach(demo.app)
+    except Exception as exc:  # noqa: BLE001
+        print(f"animation routes not attached: {exc}")
     demo.block_thread()

@@ -374,6 +374,33 @@ def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     return _run(go)
 
 
+def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                      start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1",
+                      mode: str = "overlay", token: str = "", request: gr.Request = None) -> str:
+    """Returns a link to a live North Indian (diamond) chart animation of the transits over a window. The
+    page shows any divisional chart (D1, D9, D10, D2 ... D60, switchable on the page) with the natal planets
+    and the moving transiting planets overlaid in the houses of that chart, retrograde marks, a live table of
+    signs and houses, and ingress/station events popping up as they pass. Play/pause, speed and a scrubber.
+    Share the link with the user whenever transits are discussed; every transit tool also returns one in its
+    `animation` field.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
+        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
+        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        start_date: Window start, YYYY-MM-DD; empty means now.
+        end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
+        planets: Comma list, e.g. "Saturn,Jupiter,Rahu". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
+        chart: Divisional chart to open first, e.g. "D1", "D9", "D10" (the user can switch on the page).
+        mode: "natal", "transit" or "overlay" (natal planets plus transits). Default overlay.
+        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+    """
+    def go():
+        import jyotisha
+        return jyotisha.transit_animation(natal_datetime_iso, natal_latitude, natal_longitude, start_date, end_date, planets, chart, mode, token, request)
+    return _run(go)
+
+
 def ambiguity_report(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                      year_convention: str = "julian_365.25", token: str = "", request: gr.Request = None) -> str:
     """Where this chart's results are uncertain or convention-dependent, measured by recomputing: how many
@@ -589,7 +616,7 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
-         divisional_charts, planet_across_charts, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
+         divisional_charts, planet_across_charts, transit_animation, jyotisha_context, jyotisha_snapshot, vimshottari_dasha, ambiguity_report, transit_timeline, moon_transit,
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          save_profile, my_profile, my_updates, forget_me]
 
