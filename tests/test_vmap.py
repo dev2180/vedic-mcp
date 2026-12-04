@@ -70,3 +70,14 @@ def test_apply_video_modes_with_supplied_transcript():
     assert "Scorpio" in r["section"]["label"]
     r = video.apply_video("FQLKD04O1uE", B, 28.9845, 77.7064, "", "", 1, 2000, "bogus")
     assert "error" in r
+
+
+def test_description_after_fetch_rebuilds_chapters():
+    text, desc = make()
+    B = "2004-03-22T20:50:00+05:30"
+    video._CACHE.clear()
+    video._remember("AAAAAAAAAAA", text, "supadata_api", "", None)               # fetched without chapters
+    r = video.apply_video("AAAAAAAAAAA", B, 28.9845, 77.7064, "", "", 1, 2000, "map")
+    assert not r["map"]["chapters"]
+    r = video.apply_video("AAAAAAAAAAA", B, 28.9845, 77.7064, "", "", 1, 2000, "map", "", "", "", "", desc, 2000)
+    assert len(r["map"]["chapters"]) == 4 and r["transcript_source"] == "supadata_api"

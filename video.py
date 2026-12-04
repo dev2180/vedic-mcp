@@ -135,7 +135,7 @@ def fetch_supadata(vid: str) -> str:
 
     status, data = get(f"{base}?{q}")
     if status == 202 and data.get("jobId"):
-        for _ in range(40):
+        for _ in range(100):                 # hours-long videos can take a while to transcribe
             time.sleep(1)
             status, data = get(f"{base}/{data['jobId']}")
             if data.get("status") in ("completed", "failed"):
@@ -201,7 +201,10 @@ def _fetch(vid: str, transcript_text: str, description: str, duration_s) -> tupl
     if (transcript_text or "").strip():
         return _remember(vid, transcript_text.strip(), "supplied_by_caller", description, duration_s), tried
     if vid in _CACHE:
-        return _CACHE[vid], tried
+        c = _CACHE[vid]
+        if (description or duration_s) and not c["map"]["chapters"]:      # chapters arrived after the transcript: rebuild the map
+            c = _remember(vid, c["text"], c["source"], description, duration_s)
+        return c, tried
     text, source = "", None
     for name, fn in (("youtube_captions", fetch_captions), ("yt_dlp", fetch_ytdlp), ("supadata_api", fetch_supadata)):
         if text:
