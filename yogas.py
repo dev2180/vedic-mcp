@@ -171,10 +171,12 @@ def analyze(chart: dict) -> dict:
     for h in DUSTHANA:
         l = lord[h]
         pl = P[l]["house"]
-        formed = pl in DUSTHANA and pl != h or (pl == h)
-        add(f"{VIPARITA[h]} Viparita Raja Yoga", "raja", f"the lord of the {h}th is placed in the 6th, 8th or 12th house",
-            pl in DUSTHANA, f"{l} (lord of {h}) is in house {pl}", [l],
-            ["the lord of the dusthana must itself not be strong in a kendra/trikona; here it sits in a dusthana"] if pl in DUSTHANA else [])
+        other = pl in DUSTHANA and pl != h
+        add(f"{VIPARITA[h]} Viparita Raja Yoga", "raja",
+            f"the lord of the {h}th is placed in a different dusthana (6th, 8th or 12th)", other,
+            f"{l} (lord of {h}) is in house {pl}", [l],
+            ["the lord sits in its own dusthana house; some texts count this, most require a different dusthana"] if pl == h else
+            ["the lord must not also be strong by kendra/trikona rulership or exaltation, which reduces the yoga in some texts"])
     # ---- Neecha Bhanga
     for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"):
         q = P[p]

@@ -53,3 +53,46 @@ def test_muhurta_and_prashna():
     assert len(m["days"]) == 4 and all(d["notes"] for d in m["days"])
     pr = p2.prashna("2026-12-04T14:30:00+05:30", LA, LO, "career")
     assert pr["topic_house"] == 10 and "lagna_lord" in pr
+
+
+def test_ashtakavarga_matches_published_worked_example():
+    """Worked example from a published Ashtakavarga lesson (houses counted from the Lagna)."""
+    H = {"Sun": 12, "Moon": 7, "Mars": 12, "Mercury": 12, "Jupiter": 3, "Venus": 11, "Saturn": 3}
+    chart = {"lagna": {"sign_index": 0}, "planets": {n: {"sign_index": h - 1} for n, h in H.items()}}
+    r = av.compute(chart)
+    pub = {"Sun": [4, 1, 4, 5, 3, 4, 3, 4, 5, 6, 4, 5], "Moon": [5, 5, 4, 3, 5, 4, 5, 3, 6, 5, 1, 3],
+           "Mars": [4, 3, 3, 3, 3, 4, 1, 1, 5, 6, 2, 4], "Mercury": [5, 5, 3, 5, 3, 4, 2, 6, 4, 7, 5, 5],
+           "Jupiter": [6, 3, 6, 4, 5, 4, 5, 5, 6, 5, 2, 5], "Venus": [4, 5, 3, 3, 5, 3, 5, 5, 3, 6, 7, 3],
+           "Saturn": [4, 2, 2, 3, 4, 2, 4, 3, 5, 5, 3, 2]}
+    for t, row in pub.items():
+        assert r["bav"][t]["bindus_by_house"] == row
+    assert r["sav"]["by_house"] == [32, 24, 25, 26, 28, 25, 25, 27, 34, 40, 24, 27]
+
+
+def test_dasha_balance_matches_published_chart():
+    """17 Sep 1950 11:00 IST, Mehsana: AstroSage lists the Vimshottari balance as Saturn 11y 2m 12d."""
+    import dasha
+    b = "1950-09-17T11:00:00+05:30"
+    c = engine.natal(b, 23 + 37 / 60, 72 + 28 / 60)
+    r = dasha.vimshottari(c, b, "julian_365.25", "antar", None, None, "", False)
+    assert r["birth_balance"]["nakshatra"] == "Anuradha" and r["birth_balance"]["balance_ymd"] == "11y 2m 12d"
+    assert c["lagna"]["sign"] == "Scorpio" and c["planets"]["Moon"]["sign"] == "Scorpio"
+    assert [m["lord"] for m in r["mahadashas"][:3]] == ["Saturn", "Mercury", "Ketu"]
+
+
+def test_shadbala_polar_birth_does_not_crash_on_houses():
+    s = strength.shadbala(engine.natal("1995-04-10T09:00:00+02:00", 69.6492, 18.9553), "1995-04-10T09:00:00+02:00", 69.6492, 18.9553)
+    assert s["planets"]["Sun"]["total_virupas"] > 0
+
+
+def test_positions_match_published_chart_within_two_arcminutes():
+    """AstroSage's published longitudes for 17 Sep 1950 11:00 IST, Mehsana (deg, min, sec within sign)."""
+    c = engine.natal("1950-09-17T11:00:00+05:30", 23 + 37 / 60, 72 + 28 / 60)
+    pub = {"Sun": ("Virgo", 0, 35, 47), "Moon": ("Scorpio", 8, 48, 22), "Mars": ("Scorpio", 0, 56, 47),
+           "Mercury": ("Virgo", 0, 46, 46), "Jupiter": ("Aquarius", 6, 36, 36), "Venus": ("Leo", 15, 41, 47),
+           "Saturn": ("Leo", 29, 39, 13), "Rahu": ("Pisces", 5, 12, 55)}
+    for n, (sign, d, m, s) in pub.items():
+        p = c["planets"][n]
+        assert p["sign"] == sign, n
+        assert abs(p["degree_in_sign"] - (d + m / 60 + s / 3600)) < 2 / 60, n
+    assert c["lagna"]["sign"] == "Scorpio" and abs(c["lagna"]["degree_in_sign"] - (1 + 9 / 60 + 24 / 3600)) < 2 / 60

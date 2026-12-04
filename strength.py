@@ -172,7 +172,10 @@ def sthana(chart: dict) -> dict:
 def dig(chart: dict, birth_iso: str, lat: float, lon: float) -> dict:
     jd = chart["julian_day_ut"]
     swe.set_sid_mode(swe.SIDM_LAHIRI)
-    _, ascmc = swe.houses_ex(jd, lat, lon, b"P", swe.FLG_SIDEREAL | swe.FLG_MOSEPH)
+    try:
+        _, ascmc = swe.houses_ex(jd, lat, lon, b"P", swe.FLG_SIDEREAL | swe.FLG_MOSEPH)
+    except swe.Error:                       # Placidus is undefined beyond the polar circles; Asc/MC are the same in Porphyry
+        _, ascmc = swe.houses_ex(jd, lat, lon, b"O", swe.FLG_SIDEREAL | swe.FLG_MOSEPH)
     asc, mc = ascmc[0], ascmc[1]
     strong = {"Jupiter": asc, "Mercury": asc, "Sun": mc, "Mars": mc, "Saturn": _ang(asc + 180),
               "Moon": _ang(mc + 180), "Venus": _ang(mc + 180)}
