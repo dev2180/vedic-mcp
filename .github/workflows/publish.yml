@@ -1,7 +1,7 @@
 name: Publish to PyPI
 
 # Releases ship when a version tag is pushed, e.g. `git tag v0.1.1 && git push --tags`.
-# Uses PyPI trusted publishing (no token stored anywhere).
+# Auth: repo secret PYPI_API_TOKEN if present, else PyPI trusted publishing.
 on:
   push:
     tags: ["v*"]
@@ -30,3 +30,6 @@ jobs:
           v=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"',open('vedic_mcp/__init__.py').read()).group(1))")
           [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != package version v$v"; exit 1; }
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # Uses the PYPI_API_TOKEN repo secret when set; otherwise falls back to trusted publishing.
+          password: ${{ secrets.PYPI_API_TOKEN }}
