@@ -1,0 +1,32 @@
+name: Publish to PyPI
+
+# Releases ship when a version tag is pushed, e.g. `git tag v0.1.1 && git push --tags`.
+# Uses PyPI trusted publishing (no token stored anywhere).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Check tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"',open('vedic_mcp/__init__.py').read()).group(1))")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != package version v$v"; exit 1; }
+      - uses: pypa/gh-action-pypi-publish@release/v1
