@@ -22,6 +22,24 @@ from vedic_mcp import storage
 ORCID_AUTHORIZE = "https://orcid.org/oauth/authorize"
 ORCID_TOKEN = "https://orcid.org/oauth/token"
 ORCID_RE = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
+GITHUB_AUTHORIZE = "https://github.com/login/oauth/authorize"
+GITHUB_TOKEN = "https://github.com/login/oauth/access_token"
+GITHUB_USER = "https://api.github.com/user"
+# A user is identified by an ORCID iD or by "github:<numeric account id>" (the id never changes; the login name can).
+IDENT_RE = re.compile(r"^(\d{4}-\d{4}-\d{4}-\d{3}[\dX]|github:[1-9]\d{0,19})$")
+
+
+def valid_identity(value) -> bool:
+    return isinstance(value, str) and bool(IDENT_RE.match(value))
+
+
+def github_enabled() -> bool:
+    return bool(os.environ.get("GITHUB_CLIENT_ID", "").strip() and os.environ.get("GITHUB_CLIENT_SECRET", "").strip())
+
+
+def default_provider() -> str:
+    """GitHub when it is configured, otherwise ORCID."""
+    return "github" if github_enabled() else "orcid"
 COOKIE = "vedic_oauth"
 STATE_TTL = 600
 
@@ -34,8 +52,24 @@ def base_url() -> str:
     return f"https://{host}"
 
 
-def redirect_uri() -> str:
-    return base_url() + "/auth/orcid/callback"
+def redirect_uri(provider: str = "orcid") -> str:
+    return base_url() + f"/auth/{provider}/callback"
+
+
+def authorize_url(provider: str, state: str) -> str | None:
+    """The provider's sign-in address for this state, or None when that provider is not configured."""
+    if provider == "github":
+        cid = os.environ.get("GITHUB_CLIENT_ID", "").strip()
+        if not cid or not github_enabled():
+            return None
+        # no scope: GitHub then shares only the public profile, which is all we read (the numeric id)
+        return GITHUB_AUTHORIZE + "?" + urlencode({"client_id": cid, "redirect_uri": redirect_uri("github"),
+                                                    "state": state, "allow_signup": "true"})
+    cid = os.environ.get("ORCID_CLIENT_ID", "").strip()
+    if not cid:
+        return None
+    return ORCID_AUTHORIZE + "?" + urlencode({"client_id": cid, "response_type": "code", "scope": "openid",
+                                               "redirect_uri": redirect_uri("orcid"), "state": state})
 
 
 def _secret() -> bytes:
@@ -177,21 +211,54 @@ def _page(inner: str, status: int = 200):
                         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
-async def login(request):
+async def _login(provider: str):
     from starlette.responses import RedirectResponse
-    cid = os.environ.get("ORCID_CLIENT_ID", "").strip()
-    if not cid:
-        return _page("<h2>Sign-in unavailable</h2><p>ORCID_CLIENT_ID is not set on this Space.</p>", 503)
+    name = "GitHub" if provider == "github" else "ORCID"
     try:
         nonce = secrets.token_urlsafe(16)
         state = make_state(nonce)
     except RuntimeError as exc:
         return _page(f"<h2>Sign-in unavailable</h2><p>{html.escape(str(exc))}</p>", 503)
-    url = ORCID_AUTHORIZE + "?" + urlencode({"client_id": cid, "response_type": "code", "scope": "openid",
-                                              "redirect_uri": redirect_uri(), "state": state})
+    url = authorize_url(provider, state)
+    if not url:
+        return _page(f"<h2>Sign-in unavailable</h2><p>{name} sign-in is not set up on this Space.</p>", 503)
     resp = RedirectResponse(url, status_code=302)
     resp.set_cookie(COOKIE, nonce, max_age=STATE_TTL, httponly=True, secure=True, samesite="lax")
     return resp
+
+
+async def login(request):
+    return await _login("orcid")
+
+
+async def github_login(request):
+    return await _login("github")
+
+
+async def _github_identity(code: str):
+    """Trade a GitHub code for the account's numeric id. Returns ((identity, label), None) or (None, error_response)."""
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.post(GITHUB_TOKEN, headers={"Accept": "application/json"}, data={
+                "client_id": os.environ.get("GITHUB_CLIENT_ID", "").strip(),
+                "client_secret": os.environ.get("GITHUB_CLIENT_SECRET", "").strip(),
+                "code": code, "redirect_uri": redirect_uri("github")})
+            body = r.json() if r.status_code == 200 else {}
+            access = body.get("access_token")
+            if not access:  # GitHub answers 200 with an error field for a bad code or secret
+                why = str(body.get("error", f"HTTP {r.status_code}"))[:60]
+                return None, _page(f"<h2>Sign-in failed</h2><p>GitHub refused the code ({html.escape(why)}).</p>"
+                                   "<p>Start the sign-in again.</p>", 502)
+            u = await c.get(GITHUB_USER, headers={"Authorization": f"Bearer {access}", "Accept": "application/vnd.github+json",
+                                                  "User-Agent": "vedic-mcp"})
+            info = u.json() if u.status_code == 200 else {}
+    except Exception as exc:  # noqa: BLE001
+        return None, _page(f"<h2>Sign-in failed</h2><p>Could not reach GitHub ({type(exc).__name__}).</p>", 502)
+    uid = info.get("id")
+    if not isinstance(uid, int) or isinstance(uid, bool) or uid < 1:
+        return None, _page("<h2>Sign-in failed</h2><p>GitHub did not return an account id.</p>", 502)
+    login_name = re.sub(r"[^A-Za-z0-9-]", "", str(info.get("login", "")))[:39]
+    return (f"github:{uid}", login_name or f"id {uid}"), None
 
 
 async def _exchange(code: str):
@@ -223,7 +290,7 @@ async def _exchange(code: str):
     return orcid, None
 
 
-async def callback(request):
+async def _callback(request, provider: str):
     q = request.query_params
     state = q.get("state", "")
     if state.startswith("oauth."):  # a connector (Claude/ChatGPT) sign-in, handled in oauth.py
@@ -234,10 +301,10 @@ async def callback(request):
                          "Start again from the connector.</p>", 400)
         if q.get("error") or not q.get("code"):
             return oauth._redirect(pend["ru"], {"error": "access_denied", "state": pend["st"], "iss": oauth.base()}, True)
-        orcid, bad = await _exchange(q["code"])
-        return bad or oauth.consent_page(orcid, pend)
+        ident, bad = await _identity(provider, q["code"])
+        return bad or oauth.consent_page(ident[0], pend, ident[1])
     if q.get("error"):
-        return _page(f"<h2>Sign-in cancelled</h2><p>ORCID said: {html.escape(q.get('error', '')[:80])}.</p>", 400)
+        return _page(f"<h2>Sign-in cancelled</h2><p>The provider said: {html.escape(q.get('error', '')[:80])}.</p>", 400)
     code = q.get("code", "")
     try:
         ok = bool(code) and check_state(state, request.cookies.get(COOKIE, ""))
@@ -245,17 +312,18 @@ async def callback(request):
         ok = False
     if not ok:
         return _page("<h2>Sign-in failed</h2><p>The sign-in link expired or did not match this browser. "
-                     "<a href='/auth/orcid/login'>Try again</a>.</p>", 400)
-    orcid, bad = await _exchange(code)
+                     f"<a href='/auth/{provider}/login'>Try again</a>.</p>", 400)
+    ident, bad = await _identity(provider, code)
     if bad:
         return bad
+    orcid, label = ident
     token = "vmcp_" + secrets.token_urlsafe(32)
     try:
         storage.set_user_token(orcid, token)
     except Exception as exc:  # noqa: BLE001
         return _page(f"<h2>Signed in, but saving failed</h2><p>{html.escape(str(exc))}</p>", 502)
     resp = _page(
-        f"<h2>Signed in</h2><div class=chip>{html.escape(orcid)}</div>"
+        f"<h2>Signed in</h2><div class=chip>{html.escape(label)}</div>"
         "<p>Your private token. It is shown once, and signing in again replaces it:</p>"
         f"<div class=token>{html.escape(token)}</div>"
         "<p class=fine style='text-align:left'>Only needed for clients that cannot sign in themselves. "
@@ -265,10 +333,27 @@ async def callback(request):
     return resp
 
 
+async def _identity(provider: str, code: str):
+    """(identity, label) for a provider's code, or (None, error_response)."""
+    if provider == "github":
+        return await _github_identity(code)
+    orcid, bad = await _exchange(code)
+    return ((orcid, orcid), None) if not bad else (None, bad)
+
+
+async def callback(request):
+    return await _callback(request, "orcid")
+
+
+async def github_callback(request):
+    return await _callback(request, "github")
+
+
 async def landing(request):
-    return _page("<h2>Your Vedic MCP account</h2><p>Sign in with your ORCID iD to save your birth details and "
-                 "use them from Claude, ChatGPT or any MCP client.</p>"
-                 "<p><a class='btn primary' href='/auth/orcid/login'>Sign in with ORCID</a></p>"
+    gh = ("<p><a class='btn primary' href='/auth/github/login'>Sign in with GitHub</a></p>" if github_enabled() else "")
+    orc = f"<p><a class='btn{'' if gh else ' primary'}' href='/auth/orcid/login'>Sign in with ORCID</a></p>"
+    return _page("<h2>Your Vedic MCP account</h2><p>Sign in to save your birth details and "
+                 f"use them from Claude, ChatGPT or any MCP client.</p>{gh}{orc}"
                  "<p class=fine>To connect Claude or ChatGPT, add the connector URL and sign in there instead.</p>")
 
 
@@ -287,15 +372,18 @@ def attach(app) -> None:
     from starlette.routing import Route
     app.router.routes[0:0] = [Route("/icon.png", icon), Route("/favicon.ico", icon),
                               Route("/apple-touch-icon.png", icon), Route("/auth", landing), Route("/auth/", landing),
-                              Route("/auth/orcid/login", login), Route("/auth/orcid/callback", callback)]
+                              Route("/auth/orcid/login", login), Route("/auth/orcid/callback", callback),
+                              Route("/auth/github/login", github_login), Route("/auth/github/callback", github_callback)]
 
 
 def ui() -> None:
     """Account tab (call inside a Blocks/Tabs context)."""
     import gradio as gr
-    link = base_url() + "/auth/orcid/login"
-    gr.Markdown("## Account\nSign in with ORCID to save your birth details and get a private token for AI "
-                f"tools.\n\n<a href=\"{link}\" target=\"_blank\" rel=\"noopener\">Sign in with ORCID</a>")
+    prov = default_provider()
+    link = base_url() + f"/auth/{prov}/login"
+    gr.Markdown("## Account\nSign in to save your birth details and get a private token for AI "
+                f"tools.\n\n<a href=\"{link}\" target=\"_blank\" rel=\"noopener\">Sign in with "
+                f"{'GitHub' if prov == 'github' else 'ORCID'}</a>")
 
 
 # ------------------------------------------------------------------ tools

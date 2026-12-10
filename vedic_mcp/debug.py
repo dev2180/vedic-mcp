@@ -96,7 +96,7 @@ def report_issue(summary: str, tool_name: str = "", severity: str = "bug", detai
 def issue_log(limit: int = 20, status: str = "open", token: str = "", request=None) -> dict:
     who = _identity(token, request)
     if not who:
-        raise PermissionError("sign in with ORCID (or pass your private token) to read reports")
+        raise PermissionError("sign in (or pass your private token) to read reports")
     limit = max(1, min(int(limit or 20), 100))
     admin = os.environ.get("ADMIN_ORCID", "").strip()
     scope = "all" if admin and who == admin else "own"
@@ -104,5 +104,5 @@ def issue_log(limit: int = 20, status: str = "open", token: str = "", request=No
     rows = storage.list_reports(None if scope == "all" else who, status if status in ("open", "closed", "all") else "open", limit)
     mem = [r for r in _FALLBACK if scope == "all" or r.get("orcid") == who]
     return {"scope": scope, "count": len(rows), "reports": rows, "memory_only_reports": mem[-limit:],
-            "note": "Set the Space variable ADMIN_ORCID to your ORCID iD to read everyone's reports."
+            "note": "Set the Space variable ADMIN_ORCID to your ORCID iD (or github:<your numeric id>) to read everyone's reports."
                     if scope == "own" and not admin else None}

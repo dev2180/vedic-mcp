@@ -1,4 +1,4 @@
-"""oauth.py - lets MCP connectors (Claude, ChatGPT) sign in once with ORCID, no pasted token.
+"""oauth.py - lets MCP connectors (Claude, ChatGPT) sign in once (GitHub, or ORCID), no pasted token.
 
 This Space is both the MCP server and a small OAuth 2.1 authorization server (PKCE, S256 only):
   /mcp                                    the signed-in MCP endpoint (401 + pointer to the metadata below)
@@ -91,11 +91,11 @@ def _h(value: str) -> str:
 
 
 def identity_from_request(request) -> str | None:
-    """The ORCID iD the gate verified for this call, or None. Safe to call with request=None."""
+    """The identity (ORCID iD or github:<id>) the gate verified for this call, or None. Safe to call with request=None."""
     try:
         value = request.headers.get(IDENT_HEADER.decode(), "") if request is not None else ""
         body = unseal("ident", value) if value else None
-        return body["o"] if body and account.ORCID_RE.match(body.get("o", "")) else None
+        return body["o"] if body and account.valid_identity(body.get("o", "")) else None
     except Exception:  # noqa: BLE001
         return None
 
@@ -202,13 +202,11 @@ async def authorize(request):
     res = q.get("resource", "")
     if res and res.rstrip("/") not in (resource(), base()):
         return err("invalid_target")
-    cid = os.environ.get("ORCID_CLIENT_ID", "").strip()
-    if not cid:
-        return _error_page("Sign-in is not configured on this server.", 503)
     nonce = secrets.token_urlsafe(16)
     pend = seal("pending", {"cid": _h(q["client_id"]), "cn": client["n"], "ru": ru, "cc": cc, "st": state, "n": nonce}, 600)
-    url = account.ORCID_AUTHORIZE + "?" + urlencode({"client_id": cid, "response_type": "code", "scope": "openid",
-                                                     "redirect_uri": account.redirect_uri(), "state": "oauth." + pend})
+    url = account.authorize_url(account.default_provider(), "oauth." + pend)
+    if not url:
+        return _error_page("Sign-in is not configured on this server.", 503)
     resp = RedirectResponse(url, status_code=302)
     resp.set_cookie(account.COOKIE, nonce, max_age=600, httponly=True, secure=True, samesite="lax")
     return resp
@@ -222,13 +220,13 @@ def open_pending(state: str, nonce_cookie: str) -> dict | None:
     return None
 
 
-def consent_page(orcid: str, pend: dict):
+def consent_page(orcid: str, pend: dict, label: str | None = None):
     ticket = seal("consent", {**pend, "o": orcid}, 600)
     host = html.escape(urlparse(pend["ru"]).netloc)
     name = html.escape(pend["cn"])
     return account._page(
         f"<h2>Connect {name}?</h2>"
-        f"<p class=who>Signing in as</p><div class=chip>{html.escape(orcid)}</div>"
+        f"<p class=who>Signing in as</p><div class=chip>{html.escape(label or orcid)}</div>"
         f"<p><b>{name}</b> will be able to:</p>"
         "<ul class=perm><li>Save and read your birth details</li>"
         "<li>Run the chart, dasha and transit tools for you</li>"
