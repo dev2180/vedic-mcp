@@ -17,7 +17,7 @@ os.environ.setdefault("ORCID_CLIENT_SECRET", "testsecret")
 from vedic_mcp import api_tools as T
 
 GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "golden.json")
-BIRTH = dict(natal_datetime_iso="2000-05-10T00:30:00+05:30", natal_latitude=28.9845, natal_longitude=77.7064)
+BIRTH = dict(natal_datetime_iso="2000-05-10T00:30:00+05:30", natal_latitude=28.6139, natal_longitude=77.2090)
 NOW = "2026-12-10T12:00:00+00:00"
 PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]
 

@@ -64,21 +64,21 @@ def test_markers_give_exact_times():
 
 def test_apply_video_modes_with_supplied_transcript():
     text, desc = make()
-    B = "2004-03-22T20:50:00+05:30"
-    r = video.apply_video("FQLKD04O1uE", B, 28.9845, 77.7064, text, "", 1, 2000, "map", "", "", "", "", desc, 2000)
+    B = "2001-07-15T09:20:00+05:30"
+    r = video.apply_video("FQLKD04O1uE", B, 28.6139, 77.2090, text, "", 1, 2000, "map", "", "", "", "", desc, 2000)
     assert r["map"]["chapters"] and "chart_context" in r
-    r = video.apply_video("FQLKD04O1uE", B, 28.9845, 77.7064, "", "", 1, 2000, "section", "", "1/Scorpio")
+    r = video.apply_video("FQLKD04O1uE", B, 28.6139, 77.2090, "", "", 1, 2000, "section", "", "1/Scorpio")
     assert "Scorpio" in r["section"]["label"]
-    r = video.apply_video("FQLKD04O1uE", B, 28.9845, 77.7064, "", "", 1, 2000, "bogus")
+    r = video.apply_video("FQLKD04O1uE", B, 28.6139, 77.2090, "", "", 1, 2000, "bogus")
     assert "error" in r
 
 
 def test_description_after_fetch_rebuilds_chapters():
     text, desc = make()
-    B = "2004-03-22T20:50:00+05:30"
+    B = "2001-07-15T09:20:00+05:30"
     video._CACHE.clear()
     video._remember("AAAAAAAAAAA", text, "supadata_api", "", None)               # fetched without chapters
-    r = video.apply_video("AAAAAAAAAAA", B, 28.9845, 77.7064, "", "", 1, 2000, "map")
+    r = video.apply_video("AAAAAAAAAAA", B, 28.6139, 77.2090, "", "", 1, 2000, "map")
     assert not r["map"]["chapters"]
-    r = video.apply_video("AAAAAAAAAAA", B, 28.9845, 77.7064, "", "", 1, 2000, "map", "", "", "", "", desc, 2000)
+    r = video.apply_video("AAAAAAAAAAA", B, 28.6139, 77.2090, "", "", 1, 2000, "map", "", "", "", "", desc, 2000)
     assert len(r["map"]["chapters"]) == 4 and r["transcript_source"] == "supadata_api"

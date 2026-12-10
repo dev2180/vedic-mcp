@@ -12,8 +12,8 @@ from vedic_mcp import chartcheck as cc
 from vedic_mcp import chartkit, engine, layouts
 from vedic_mcp import divisional as dv
 
-LAT, LON = 28.9845, 77.7064
-ISO = "2004-03-22T20:50:00+05:30"
+LAT, LON = 28.6139, 77.2090
+ISO = "2001-07-15T09:20:00+05:30"
 CAP_D10 = "2000-05-10T00:30:00+05:30"   # D10 lagna is Capricorn (index 9)
 CAPRICORN = 9
 

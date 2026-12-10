@@ -8,7 +8,7 @@ from vedic_mcp import engine
 from vedic_mcp import layouts
 from vedic_mcp import anim
 
-ISO, LAT, LON = "2004-03-22T20:50:00+05:30", 28.9845, 77.7064
+ISO, LAT, LON = "2001-07-15T09:20:00+05:30", 28.6139, 77.2090
 
 
 @pytest.fixture(scope="module")

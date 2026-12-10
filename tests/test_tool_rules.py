@@ -57,6 +57,25 @@ def test_no_real_birth_details_in_served_code():
                     assert needle not in text, f"{f} contains private birth data ({needle})"
 
 
+# Test files that still hold the real chart because they check against a saved export from an outside
+# program. This list may only shrink: a new file with the real birth details fails the test below.
+REAL_CHART_ALLOWED = {
+    "test_ambiguity.py", "test_anim.py", "test_dasha.py", "test_engine.py",
+    "test_snapshot.py", "test_transits.py", "test_p1p2.py", "test_tool_rules.py",
+}
+
+
+def test_no_real_birth_details_in_new_tests():
+    tests_dir = os.path.join(ROOT, "tests")
+    for dirpath, _, files in os.walk(tests_dir):
+        for f in files:
+            if not f.endswith((".py", ".json", ".md")) or f in REAL_CHART_ALLOWED:
+                continue
+            text = open(os.path.join(dirpath, f), encoding="utf-8", errors="ignore").read()
+            for needle in ("2004-03-22", "28.9845", "77.7064"):
+                assert needle not in text, f"tests/{f} contains private birth data ({needle}); use made-up values"
+
+
 def test_non_read_tools_are_deliberate():
     # Adding a writer or a destructive tool must be a conscious edit to this set, and to the guidelines.
     writers = {n for n in TOOLS if not toolmeta.annotations_for(n)["readOnlyHint"]}

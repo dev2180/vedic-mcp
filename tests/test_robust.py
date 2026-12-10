@@ -6,7 +6,7 @@ os.environ.setdefault("ORCID_CLIENT_SECRET", "testsecret")
 from vedic_mcp import api_tools
 
 SLOW_S = 60
-GARBAGE_STR = ["", "   ", "not a date", "2004-13-45T99:99:99+05:30", "2004-03-22T20:50:00", "0000-00-00", "9999-12-31T00:00:00+05:30",
+GARBAGE_STR = ["", "   ", "not a date", "2004-13-45T99:99:99+05:30", "2001-07-15T09:20:00", "0000-00-00", "9999-12-31T00:00:00+05:30",
                "1800-01-01T00:00:00+05:30", "Robert'); DROP TABLE users;--", "A" * 5000, "\u0000‮", "[1,2", "-5"]
 GARBAGE_NUM = [0.0, -90.0, 90.0, 91.0, -181.0, 360.0, 1e12, -1e12, float("nan"), float("inf")]
 SKIP = {"transit_animation_html"}  # big page; covered by test_charts / test_anim
