@@ -101,7 +101,8 @@ def clear_computed(orcid: str) -> None:
 
 
 def delete_user(orcid: str) -> None:
-    """Remove everything stored for this person (profile and caches cascade by hand, then the user)."""
+    """Remove everything stored for this person (profile, caches, problem reports, sign-in, then the user)."""
+    _req("DELETE", "vedic_reports", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
     _req("DELETE", "vedic_computed", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
     _req("DELETE", "vedic_profiles", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")
     _req("DELETE", "vedic_refresh", {"orcid": f"eq.{orcid}"}, prefer="return=minimal")

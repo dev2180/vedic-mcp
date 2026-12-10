@@ -197,17 +197,26 @@ button:active,.btn:active{transform:scale(.98)}
 font:.82rem ui-monospace,Menlo,Consolas,monospace;color:#f6e7b4;word-break:break-all;white-space:pre-wrap}
 .warn{margin-top:.9rem;background:#2a1a10cc;border:1px solid #8a5a24;border-radius:12px;padding:.7rem .9rem;color:#f6d7a6;font-size:.9rem}
 a{color:#ffd98a}
+.card.wide{max-width:46rem}
+.card.wide h2{font-size:1.7rem}.card.wide h3{margin:1.4rem 0 .4rem;font-size:1.05rem;color:#f6e7b4}
+.card.wide p,.card.wide li{line-height:1.6}
+.tools{list-style:none;padding:0;margin:.4rem 0}.tools li{padding:.45rem 0;border-top:1px solid #e9c46a22;font-size:.93rem}
+.tools code{margin-right:.4rem}.tools .w{color:#f6d7a6;font-size:.8rem;margin-left:.4rem}
+details>summary{cursor:pointer;color:#ffd98a;margin:.4rem 0}
 @media (prefers-reduced-motion:reduce){.wheel,.o1,.o2,.o3,.stars{animation:none}}
 """
 _PAGE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
          "<title>Vedic MCP</title><link rel=icon href=/icon.png><link rel=apple-touch-icon href=/icon.png><style>" + _CSS + "</style><body>" + _sky() + "<main class='card has-seal'>"
          "<div class=seal><img alt='' src='" + _seal_uri() + "'></div>"
-         "<div class=brand><i>&#9788;</i><span>Vedic MCP</span></div>@@CONTENT@@</main></body>")
+         "<div class=brand><i>&#9788;</i><span>Vedic MCP</span></div>@@CONTENT@@"
+         "<p class=fine><a href='/help'>Help</a> &middot; <a href='/privacy'>Privacy</a> &middot; <a href='/support'>Support</a></p>"
+         "</main></body>")
 
 
-def _page(inner: str, status: int = 200):
+def _page(inner: str, status: int = 200, wide: bool = False):
     from starlette.responses import HTMLResponse
-    return HTMLResponse(_PAGE.replace("@@CONTENT@@", inner), status_code=status,
+    page = _PAGE.replace("<main class='card has-seal'>", "<main class='card has-seal wide'>") if wide else _PAGE
+    return HTMLResponse(page.replace("@@CONTENT@@", inner), status_code=status,
                         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
@@ -370,7 +379,8 @@ async def icon(request):
 def attach(app) -> None:
     """Put the sign-in routes ahead of everything else on Gradio's FastAPI app."""
     from starlette.routing import Route
-    app.router.routes[0:0] = [Route("/icon.png", icon), Route("/favicon.ico", icon),
+    from vedic_mcp import pages
+    app.router.routes[0:0] = pages.routes() + [Route("/icon.png", icon), Route("/favicon.ico", icon),
                               Route("/apple-touch-icon.png", icon), Route("/auth", landing), Route("/auth/", landing),
                               Route("/auth/orcid/login", login), Route("/auth/orcid/callback", callback),
                               Route("/auth/github/login", github_login), Route("/auth/github/callback", github_callback)]
