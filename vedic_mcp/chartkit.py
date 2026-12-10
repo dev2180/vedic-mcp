@@ -5,6 +5,7 @@ Aspect lines are a layer that is OFF unless asked for, and can be limited to cho
 """
 from __future__ import annotations
 
+from vedic_mcp import chartcheck
 from vedic_mcp import core
 from vedic_mcp import divisional as dv
 from vedic_mcp import engine
@@ -51,6 +52,7 @@ def render(chart: dict, birth_iso: str, style: str = "north", charts: str = "D1"
         raise ValueError("reference must be lagna, moon or sun")
     L, names = _layers(layers), _planets(planets)
     nums = dv.parse_charts(charts or "D1")[:MAX_CHARTS]
+    chartcheck.check_input(chart)  # refuse to draw from broken numbers
     N = chart["planets"]
     tz = transits.birth_tz(birth_iso)
     show_transit = "transit" in L
@@ -100,13 +102,15 @@ def render(chart: dict, birth_iso: str, style: str = "north", charts: str = "D1"
         title = f"{n_v and ('D' + str(n_v))} {dv.NAMES[n_v]}"
         ref = {"lagna": "Lagna", "moon": "Chandra lagna", "sun": "Surya lagna"}[reference]
         sub = f"{ref} {layouts.SIGNS[base]}" + (f" · transits {when_txt}" if show_transit else "")
+        svg = layouts.svg(style, base, items, title=title, subtitle=sub, lines=lines)
+        chartcheck.verify(style, base, n_v, rows, svg)  # mapping, cells and the finished drawing; raises if anything disagrees
         out.append({"chart": f"D{n_v}", "name": dv.NAMES[n_v], "reference_sign": layouts.SIGNS[base],
-                    "reference_sign_index": base, "placements": rows, "aspect_lines": lines,
-                    "svg": layouts.svg(style, base, items, title=title, subtitle=sub, lines=lines)})
+                    "reference_sign_index": base, "placements": rows, "aspect_lines": lines, "svg": svg,
+                    "checks": "passed"})
     return {"style": style, "reference": reference, "layers": sorted(L), "planets": names,
             "transit_moment": when_txt or None, "charts": out,
-            "how_to_use": ("Show each `svg` as is (an artifact, canvas or image works) or draw your own from `placements` and "
-                           "chart_layouts. Lines (aspects) are only drawn when the 'lines' layer is on; limit them with `planets`.")}
+            "how_to_use": ("Show each `svg` exactly as returned (it passed the server's layout checks). Do NOT redraw "
+                           "the chart yourself; a hand-drawn chart skips those checks. Lines (aspects) are only drawn when the 'lines' layer is on; limit them with `planets`.")}
 
 
 def guide() -> dict:

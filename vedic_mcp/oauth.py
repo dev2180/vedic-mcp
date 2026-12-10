@@ -31,7 +31,9 @@ from vedic_mcp import account
 from vedic_mcp import storage
 
 IDENT_HEADER = b"x-vedic-identity"
-ACCESS_TTL = 3600
+# Some connector clients never renew an expired access token and send the user through sign-in again, so the access token
+# lives for a week by default. A stolen token would work until it expires; rotating ORCID_CLIENT_SECRET revokes all of them.
+ACCESS_TTL = int(os.environ.get("VEDIC_ACCESS_TTL", str(7 * 24 * 3600)))
 REFRESH_TTL_DAYS = 90
 CODE_TTL = 300
 PKCE_CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")
@@ -131,7 +133,8 @@ def _redirect(url: str, params: dict, cookie_clear: bool = False):
 # ------------------------------------------------------------------ metadata
 async def protected_resource(request):
     return _json({"resource": resource(), "authorization_servers": [base()],
-                  "bearer_methods_supported": ["header"], "resource_name": "Vedic MCP"})
+                  "bearer_methods_supported": ["header"], "scopes_supported": ["offline_access"],
+                  "resource_name": "Vedic MCP"})
 
 
 async def server_metadata(request):
@@ -140,6 +143,7 @@ async def server_metadata(request):
                   "registration_endpoint": b + "/oauth/register", "response_types_supported": ["code"],
                   "grant_types_supported": ["authorization_code", "refresh_token"],
                   "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
+                  "scopes_supported": ["offline_access"],
                   "authorization_response_iss_parameter_supported": True})
 
 

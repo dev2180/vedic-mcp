@@ -6,7 +6,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - name: Run all tests (chart logic checks included)
+        run: python tests/run_all.py
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       id-token: write   # lets the job request a GitHub OIDC token for Hugging Face

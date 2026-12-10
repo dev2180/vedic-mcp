@@ -58,11 +58,11 @@ def envelope(fn):
             return {"status": status, "data": data, "error": None}
         except Exception as exc:  # noqa: BLE001 - deliberate catch-all
             _note_failure(fn, exc)
+            traceback.print_exc(limit=3)  # the server log keeps the traceback; callers only get the message
             return {
                 "status": "failed",
                 "data": None,
                 "error": f"{type(exc).__name__}: {exc}",
-                "trace": traceback.format_exc(limit=3),
             }
     return wrapper
 

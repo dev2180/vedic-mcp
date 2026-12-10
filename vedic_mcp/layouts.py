@@ -199,6 +199,9 @@ def svg(style: str, lagna_sign: int, items_by_sign: dict, title: str = "", subti
         crowded = len(rows) > 3
         lh = 13.5 if crowded else 16
         fs = 11.5 if crowded else 13
+        if len(rows) > 1 and (len(rows) - 1) * lh > 44:   # a very crowded cell: shrink so every line stays inside it
+            lh = 44 / (len(rows) - 1)
+            fs = max(6.5, min(fs, lh * 1.05))
         for i, row in enumerate(rows):
             y = ty + (i - (len(rows) - 1) / 2) * lh
             spans = []
