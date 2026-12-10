@@ -54,3 +54,12 @@ A tool is a plain function in `vedic_mcp/api_tools.py` that returns a JSON strin
   ignored on purpose, so the picture is identical on every machine);
 - never leaves a link to the file on the server: `toolmeta.install()` removes Gradio's "Image URL:" text, and the app
   deletes temporary files after 10 minutes. A chart is built from someone's birth data, so it must not be fetchable later.
+
+## Directory readiness
+
+`python scripts/directory_check.py` starts the app on this machine and checks what the Claude and ChatGPT directories ask
+for: titles and read-only/destructive hints on every tool, tool-list size, described parameters, the sign-in endpoints
+(PKCE, client registration, 401 with metadata), the privacy, help and support pages, the icon, and that no tool defaults
+to a real birth date. Run it before any push that changes tools or pages. After a deploy, run it from a machine that can
+open the Space: `python scripts/directory_check.py --url https://dev2180-vedic-mcp-space.hf.space`. It also prints the
+steps only a person can do (paid plan, logo rights, submission, custom domain).
