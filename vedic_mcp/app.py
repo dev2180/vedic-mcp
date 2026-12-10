@@ -73,6 +73,9 @@ def shift(when, days):
 _LAUNCH_TAKES_CSS = "css" in inspect.signature(gr.Blocks.launch).parameters  # Gradio >= 6
 _LAUNCH_HAS_SSR = "ssr_mode" in inspect.signature(gr.Blocks.launch).parameters
 _BLOCKS_KW = {} if _LAUNCH_TAKES_CSS else {"head": HEAD, "css": CSS}
+if "delete_cache" in inspect.signature(gr.Blocks.__init__).parameters:
+    # Chart pictures made for MCP clients are temporary files; remove them every 10 minutes once they are 10 minutes old.
+    _BLOCKS_KW["delete_cache"] = (600, 600)
 
 with gr.Blocks(title="Vedic MCP", **_BLOCKS_KW) as demo:
     with gr.Tabs():

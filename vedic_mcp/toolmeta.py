@@ -58,6 +58,7 @@ TABLE: dict[str, tuple] = {
     "issue_log": ("Read filed problem reports", _R),
     "chart_layouts": ("Chart layout geometry", _R),
     "render_chart": ("Draw a chart (SVG)", _R),
+    "render_chart_image": ("Draw a chart (PNG image)", _R),
 }
 
 # name -> (when to use it / what to use instead, example call). Birth details are left out of the examples: leave them
@@ -108,6 +109,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "report_issue": ("A tool errored, was wrong or confusing. Files a report to the owner; avoid birth details.", 'report_issue(summary="shadbala returned an error", tool_name="shadbala")'),
     "issue_log": ("Read back filed reports (your own, or all for the owner).", 'issue_log(status="open")'),
     "chart_layouts": ("Geometry and rules to draw a chart yourself. To get a finished drawing use render_chart.", 'chart_layouts(style="north")'),
+    "render_chart_image": ("One finished chart as a PNG picture, with logic-checked placements. Show it as returned; one chart per call.", 'render_chart_image(chart="D9")'),
     "render_chart": ("Finished chart as SVG (north, south or wheel) with logic-checked placements. Show the svg as returned; do not redraw.", 'render_chart(style="north", charts="D10")'),
 }
 
@@ -199,7 +201,17 @@ def install() -> bool:
         server.request_handlers[types.ListToolsRequest] = wrapped
         return server
 
+    original_post = cls.postprocess_output_data
+
+    def post(self, data, root_url):
+        # Gradio adds a text block "Image URL: <server>/gradio_api/file=..." after every image. That is a link to the
+        # chart file on this server, which holds someone's birth data; the image block already carries the picture.
+        items = original_post(self, data, root_url)
+        return [c for c in items if not (getattr(c, "type", "") == "text"
+                                         and str(getattr(c, "text", "")).startswith(("Image URL: ", "SVG Image URL: ")))]
+
     cls.__init__ = init
+    cls.postprocess_output_data = post
     cls.create_mcp_server = create
     cls._vedic_toolmeta = True
     return True

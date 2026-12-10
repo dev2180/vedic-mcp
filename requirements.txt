@@ -4,3 +4,4 @@ youtube-transcript-api>=1.0
 yt-dlp
 httpx
 opentelemetry-api<1.46
+resvg-py>=0.5

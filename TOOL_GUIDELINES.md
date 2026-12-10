@@ -41,3 +41,16 @@ A tool is a plain function in `vedic_mcp/api_tools.py` that returns a JSON strin
 2. If the tool belongs in the main chart flow, add it to the agreement checks in `tests/test_golden.py`,
    then `python tests/test_golden.py --update` and read the diff.
 3. Push a branch, check the Space, then merge to `main`. Pushing to `main` redeploys the Space.
+
+## Tools that return a picture
+
+`render_chart_image` is the pattern. A tool that returns an image instead of JSON text:
+
+- returns a PIL image and sets `fn.image_output = True`, so the web form shows an image and the tests judge it by PNG size
+  (`PNG_LIMIT` in `tests/test_budgets.py`) instead of JSON size;
+- reports failure by raising `gr.Error(message)` (the MCP client gets `isError` and the message), never by returning
+  a half-picture;
+- draws through the same checked pipeline as the SVG tool, with the bundled font in `vedic_mcp/fonts/` (system fonts are
+  ignored on purpose, so the picture is identical on every machine);
+- never leaves a link to the file on the server: `toolmeta.install()` removes Gradio's "Image URL:" text, and the app
+  deletes temporary files after 10 minutes. A chart is built from someone's birth data, so it must not be fetchable later.

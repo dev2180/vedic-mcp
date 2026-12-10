@@ -17,8 +17,12 @@ def call(fn, kwargs):
     try:
         out = fn(**kwargs)
     except BaseException as exc:  # noqa: BLE001
+        if getattr(fn, "image_output", False) and type(exc).__name__ == "Error" and str(exc):
+            return "failed", str(exc), time.time() - t  # gradio's Error: the MCP client gets this text with isError
         return "RAISED", f"{type(exc).__name__}: {exc}", time.time() - t
     dt = time.time() - t
+    if getattr(fn, "image_output", False):  # an image tool returns a picture; its failures are clean gr.Error messages
+        return ("ok", None, dt) if getattr(out, "format", None) == "PNG" else ("NOTIMAGE", str(out)[:120], dt)
     try:
         body = json.loads(out)
     except Exception:  # noqa: BLE001
@@ -59,7 +63,7 @@ def main():
         except cf.TimeoutError:
             problems.append((fn.__name__, label, "HUNG", ""))
             continue
-        if status in ("RAISED", "NOTJSON", "NOENVELOPE"):
+        if status in ("RAISED", "NOTJSON", "NOENVELOPE", "NOTIMAGE"):
             problems.append((fn.__name__, label, status, err))
         if dt > SLOW_S:
             slow.append((fn.__name__, label, round(dt, 1)))

@@ -77,7 +77,7 @@ def _tools(space_id: str | None):
 def test_served_tools_carry_title_and_hints(space):
     tools = _tools(space)
     prefix = ""  # the Space-name prefix is removed on purpose
-    assert len(tools) == len(toolmeta.TABLE) == 46
+    assert len(tools) == len(toolmeta.TABLE) == len(api_tools.TOOLS)
     for t in tools:
         assert t.name.startswith(prefix) and len(t.name) <= 64 and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", t.name), t.name
         key = toolmeta.key_for(t.name)

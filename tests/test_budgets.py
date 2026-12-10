@@ -23,6 +23,7 @@ EXCEPTIONS = {"transit_animation_html": 40_000,  # a whole self-contained HTML p
               "transit_animation_data": 30_000}  # raw frames the model can render itself
 TOOL_LIST_LIMIT = 58_000   # characters of titles + descriptions + parameter schemas for all tools
 PER_TOOL_LIMIT = 3_000
+PNG_LIMIT = 150_000  # bytes at the default width
 
 
 def test_tool_list_stays_within_budget():
@@ -42,6 +43,12 @@ def test_default_response_is_compact_and_within_budget(name):
     if name == "planet_across_charts":
         kw["planet"] = "Saturn"
     out = fn(**kw)
+    if getattr(fn, "image_output", False):  # a picture, not JSON: judge it by its PNG size
+        import io
+        buf = io.BytesIO()
+        out.save(buf, format="PNG")
+        assert out.format == "PNG" and len(buf.getvalue()) <= PNG_LIMIT, (name, len(buf.getvalue()))
+        return
     json.loads(out)  # still valid JSON
     assert "\n" not in out, f"{name}: response is pretty-printed"
     assert len(out) <= EXCEPTIONS.get(name, RESPONSE_LIMIT), (name, len(out))

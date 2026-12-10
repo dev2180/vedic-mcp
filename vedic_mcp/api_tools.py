@@ -928,6 +928,45 @@ def render_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
     return _run(go)
 
 
+def render_chart_image(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                       chart: str = "D1", style: str = "north", reference: str = "lagna", when_iso: str = "",
+                       layers: str = "natal,transit,retro", planets: str = "", width: int = 900, token: str = "",
+                       request: gr.Request = None):
+    """One chart as a PNG picture, ready to show. Same logic-checked drawing as render_chart, but returned as an image, so
+    nothing has to be converted. One chart per call (D1 ... D60); for several charts or the placement data use render_chart.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        chart: ONE divisional chart, e.g. "D1" (default), "D9" or "D10".
+        style: north (diamond, default), south or wheel.
+        reference: lagna (default), moon (Chandra lagna) or sun (Surya lagna).
+        when_iso: Transit moment, date or full ISO; empty = now. Only used when the transit layer is on.
+        layers: Comma list of natal, transit, retro, degrees, nakshatra, lines. Default "natal,transit,retro".
+        planets: Limit to these planets, e.g. "Saturn,Jupiter". Empty = all nine.
+        width: Picture width in pixels, 400 to 1600 (default 900).
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import jyotisha, pngkit
+        one = (chart or "D1").replace(" ", "")
+        if not one or "," in one or one.lower() == "all":
+            raise ValueError('chart must be ONE chart such as "D9"; use render_chart for several charts')
+        r = jyotisha.render_chart(natal_datetime_iso, natal_latitude, natal_longitude, style, one, reference,
+                                  when_iso, layers, planets, token, request)
+        if len(r["charts"]) != 1:
+            raise ValueError("chart must be ONE chart such as \"D9\"")
+        return pngkit.to_image(r["charts"][0]["svg"], width)
+    out = core.envelope(go)()
+    if out["status"] == "failed":
+        raise gr.Error(out["error"])
+    return out["data"]
+
+
+render_chart_image.image_output = True  # the form and MCP show this tool's result as an image, not JSON
+
+
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
@@ -935,7 +974,7 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
-         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart]
+         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image]
 
 
 def _inputs(fn):
@@ -987,7 +1026,9 @@ def build():
         try:
             with gr.Column(visible=fn is TOOLS[0]) as col:
                 gr.Markdown(f"### {fn.__name__}\n{_blurb(fn)}")
-                gr.Interface(fn, _inputs(fn), gr.Code(language="json", label="Result", lines=10, max_lines=40),
+                result = (gr.Image(format="png", label="Chart", type="pil") if getattr(fn, "image_output", False)
+                          else gr.Code(language="json", label="Result", lines=10, max_lines=40))
+                gr.Interface(fn, _inputs(fn), result,
                              api_name=fn.__name__, submit_btn="Run", clear_btn=None, **_flag_kw())
             panels[fn.__name__] = col
         except Exception as exc:  # noqa: BLE001 - one bad tool must not block the others

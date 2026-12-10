@@ -24,6 +24,7 @@ dependencies = [
   "youtube-transcript-api>=1.0",
   "yt-dlp",
   "httpx",
+  "resvg-py>=0.5",
   "opentelemetry-api<1.46",  # 1.46 breaks fastapi 0.165.1 startup (get_logger signature)
 ]
 
@@ -42,4 +43,4 @@ packages = ["vedic_mcp"]
 version = { attr = "vedic_mcp.__version__" }
 
 [tool.setuptools.package-data]
-vedic_mcp = ["*.png"]
+vedic_mcp = ["*.png", "fonts/*"]
