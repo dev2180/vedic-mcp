@@ -124,10 +124,11 @@ needs_browser = pytest.mark.skipif(not (os.path.exists(CHROME) and shutil.which(
 def _browser_run(script_body: str) -> dict:
     """Run a Playwright script in a separate interpreter (the test venv may lack playwright); it prints one JSON line."""
     code = "import json,sys\nfrom playwright.sync_api import sync_playwright\n" + script_body
-    py = "/usr/local/bin/python3"
-    r = subprocess.run([py, "-c", code], capture_output=True, text=True, timeout=120)
-    if r.returncode != 0 and "No module named 'playwright'" in r.stderr:
+    py = next((c for c in (sys.executable, shutil.which("python3"), "/usr/local/bin/python3")
+               if c and os.path.exists(c) and subprocess.run([c, "-c", "import playwright"], capture_output=True).returncode == 0), None)
+    if py is None:
         pytest.skip("playwright not installed")
+    r = subprocess.run([py, "-c", code], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-800:]
     return json.loads(r.stdout.strip().splitlines()[-1])
 
