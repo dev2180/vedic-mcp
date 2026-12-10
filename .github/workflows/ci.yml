@@ -1,0 +1,38 @@
+name: CI
+
+# Runs on every pull request, so a change is checked before it can reach main.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - name: Run all tests (chart logic checks included)
+        run: python tests/run_all.py
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit bandit
+      - name: Known-vulnerability check on dependencies
+        run: pip-audit -r requirements.txt
+      - name: Static security scan (medium and high findings fail the run)
+        run: bandit -q -r vedic_mcp app.py -ll

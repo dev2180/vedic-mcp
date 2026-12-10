@@ -5,11 +5,20 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false     # never cut a running upload in half
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -25,6 +34,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install the hf CLI
         run: |
@@ -38,4 +49,5 @@ jobs:
           hf upload dev2180/vedic-mcp-space . .
           --repo-type=space
           --exclude ".git/*" --exclude ".github/*" --exclude "tests/*" --exclude "dist/*" --exclude "build/*" --exclude "*.egg-info/*"
+          --exclude "SECURITY.md" --exclude "CONTRIBUTING.md"
           --commit-message "Deploy ${GITHUB_SHA::7} from GitHub Actions"

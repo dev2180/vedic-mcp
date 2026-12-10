@@ -1,6 +1,36 @@
 __pycache__/
 *.pyc
-.env
 dist/
 build/
 *.egg-info/
+
+# secrets and local config: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+*.secret
+.hf_token
+.pypirc
+
+# local environments, caches and editor files
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# local data
+*.sqlite
+*.sqlite3
+*.db

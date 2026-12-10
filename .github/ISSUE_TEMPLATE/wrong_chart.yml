@@ -1,0 +1,24 @@
+name: Wrong chart or calculation
+description: A position, dasha date, divisional sign or drawing looks wrong.
+labels: ["correctness"]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: Date, time with UTC offset, and place. Made-up or your own details; they will be public here.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What the tool returned
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and the source
+      description: Name the software or book you compared against, and its settings (ayanamsha, house system).
+    validations:
+      required: true

@@ -1,0 +1,7 @@
+# Every change needs a look from the owner. Workflows and the sign-in code get named explicitly.
+*                      @dev2180
+/.github/              @dev2180
+/vedic_mcp/oauth.py    @dev2180
+/vedic_mcp/account.py  @dev2180
+/vedic_mcp/storage.py  @dev2180
+/migrations/           @dev2180

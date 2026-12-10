@@ -100,7 +100,9 @@ def fetch_ytdlp(vid: str) -> str:
             if not subs:
                 raise RuntimeError(f"no subtitles via client {clients[0]}")
             sub = next(iter(subs.values()))
-            with urllib.request.urlopen(sub["url"], timeout=30) as r:
+            if not str(sub.get("url", "")).startswith("https://"):
+                raise RuntimeError("subtitle link is not https")
+            with urllib.request.urlopen(sub["url"], timeout=30) as r:  # nosec B310 - https only, checked above
                 data = json.loads(r.read().decode("utf-8"))
             out, last_t = [], -999.0
             for ev in data.get("events", []):
@@ -130,14 +132,14 @@ def fetch_supadata(vid: str) -> str:
 
     def get(url):
         req = urllib.request.Request(url, headers={"x-api-key": key})
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:  # nosec B310 - url always starts with the fixed https base
             return r.status, json.loads(r.read().decode("utf-8"))
 
     status, data = get(f"{base}?{q}")
     if status == 202 and data.get("jobId"):
         for _ in range(100):                 # hours-long videos can take a while to transcribe
             time.sleep(1)
-            status, data = get(f"{base}/{data['jobId']}")
+            status, data = get(f"{base}/{urllib.parse.quote(str(data['jobId']), safe='')}")
             if data.get("status") in ("completed", "failed"):
                 break
         if data.get("status") == "failed":
