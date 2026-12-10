@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dasha timeline</title>
+<!--BASE-->
+<style>
+  .bar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; position: relative; border: 1px solid var(--line); }
+  .bar .seg { flex: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #0b1030; border-right: 1px solid rgba(0,0,0,.25); padding: 0; overflow: hidden; }
+  .bar .seg[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); }
+  .today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); pointer-events: none; }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 13.5px; margin: 4px 2px 0; }
+  .detail { min-height: 24px; margin: 10px 2px 0; }
+  .lvl { width: 56px; color: var(--muted); font-size: 14px; }
+  .when { color: var(--muted); font-size: 14px; flex-basis: 100%; padding-left: 64px; }
+  tr.now td { background: var(--onbg); }
+</style></head>
+<body><div id="app" aria-live="polite"><p class="note">Laying out the timeline…</p></div>
+<!--BRIDGE-->
+<script>
+(function () {
+  "use strict";
+  var B = window.VedicBridge, el = B.el, app = document.getElementById("app"), V = null, DAY = 86400000;
+  function t(iso) { return new Date(iso).getTime(); }
+  function years(a, b) { return ((t(b) - t(a)) / DAY / 365.25).toFixed(1) + " y"; }
+  function span(r) { return r.start_date + " to " + r.end_date; }
+
+  function bar(rows, label, now, onPick, startKey) {
+    var from = t(rows[0].start), to = t(rows[rows.length - 1].end), total = to - from;
+    var box = el("div", "bar"), segs = [];
+    rows.forEach(function (r, i) {
+      var w = (t(r.end) - t(r.start)) / total * 100;
+      var b = el("button", "seg", w > 8 ? B.AB[r.lord] || r.lord : ""); b.type = "button";
+      b.style.width = w + "%"; b.style.background = B.COLORS[r.lord] || "#c9ccd8"; b.title = r.lord + " " + span(r);
+      b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", label + " " + r.lord + " " + span(r));
+      b.addEventListener("click", function () { segs.forEach(function (s) { s.setAttribute("aria-pressed", "false"); }); b.setAttribute("aria-pressed", "true"); onPick(r); });
+      segs.push(b); box.appendChild(b);
+    });
+    if (now >= from && now <= to) { var m = el("div", "today"); m.style.left = ((now - from) / total * 100) + "%"; m.title = "today"; box.appendChild(m); }
+    var wrap = el("div"); wrap.appendChild(box);
+    var ax = el("div", "axis"); ax.appendChild(el("span", "", B.day(rows[0].start))); ax.appendChild(el("span", "", B.day(rows[rows.length - 1].end))); wrap.appendChild(ax);
+    return wrap;
+  }
+
+  function render() {
+    app.textContent = "";
+    var v = V, now = t(v.as_of);
+    app.appendChild(el("h2", "", "Running now (" + v.running.path + ")"));
+    [["Maha", v.running.mahadasha], ["Antar", v.running.antardasha], ["Praty", v.running.pratyantar]].forEach(function (x) {
+      var r = x[1]; if (!r) { return; }
+      var row = el("div", "row"); row.appendChild(el("span", "lvl", x[0])); row.appendChild(B.chip(r.lord));
+      var tr = el("div", "track"), f = el("div", "fill"); f.style.width = Math.max(0, Math.min(100, (now - t(r.start)) / (t(r.end) - t(r.start)) * 100)) + "%"; f.style.background = B.COLORS[r.lord] || ""; tr.appendChild(f); row.appendChild(tr);
+      row.appendChild(el("span", "when", r.start_date + " to " + r.end_date)); app.appendChild(row);
+    });
+
+    app.appendChild(el("h2", "", "Mahadashas"));
+    var d1 = el("div", "detail", "Tap a period for its dates.");
+    app.appendChild(bar(v.mahadashas, "Mahadasha", now, function (r) { d1.textContent = r.lord + " mahadasha: " + span(r) + " (" + years(r.start, r.end) + ")"; }));
+    app.appendChild(d1);
+
+    if (v.antars && v.antars.length) {
+      app.appendChild(el("h2", "", v.running.mahadasha.lord + " mahadasha: antardashas"));
+      var d2 = el("div", "detail", "Tap a period for its dates.");
+      app.appendChild(bar(v.antars, "Antardasha", now, function (r) { d2.textContent = v.running.mahadasha.lord + "-" + r.lord + ": " + span(r) + " (" + years(r.start, r.end) + ")"; }));
+      app.appendChild(d2);
+      var det = el("details"); det.appendChild(el("summary", "sub", "Antardasha dates"));
+      var tb = el("table"), hd = el("tr"); ["Period", "From", "To"].forEach(function (h) { hd.appendChild(el("th", "", h)); }); tb.appendChild(hd);
+      v.antars.forEach(function (r) {
+        var tr = el("tr", (now >= t(r.start) && now < t(r.end)) ? "now" : ""); tr.appendChild(el("td", "", v.running.mahadasha.lord + "-" + r.lord));
+        tr.appendChild(el("td", "", r.start_date)); tr.appendChild(el("td", "", r.end_date)); tb.appendChild(tr);
+      });
+      var sc = el("div", "tbl"); sc.appendChild(tb); det.appendChild(sc); det.open = false; app.appendChild(det);
+    }
+    app.appendChild(el("p", "note", "Vimshottari dasha, " + (v.year || "julian 365.25 day years") + ". Dates are in " + (v.tz || "the birth timezone") + "."));
+    B.fit();
+  }
+  B.on(function (x) { if (x.view.kind === "dasha-card") { V = x.view; render(); } });
+})();
+</script></body></html>

@@ -16,26 +16,52 @@ from __future__ import annotations
 import json
 import os
 
-CHART_URI = "ui://vedic/chart-card-v1.html"      # bump the suffix when the page changes: hosts cache pages by address
+CHART_URI = "ui://vedic/chart-card-v1.html"      # bump the suffix when a page changes: hosts cache pages by address
 MIME = "text/html;profile=mcp-app"
 TOOL = "show_chart"
 MAX_CHARTS = 4
+HEAVY = "vedic/heavy"                              # result _meta key: data only the page needs (kept out of the model's context)
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
-# Linking the tool to the page: the standard key first, ChatGPT's older alias beside it.
-TOOL_META = {
-    "ui": {"resourceUri": CHART_URI},
-    "openai/outputTemplate": CHART_URI,
-    "openai/toolInvocation/invoking": "Drawing the chart",
-    "openai/toolInvocation/invoked": "Chart ready",
+# tool name -> (page address, kind of view it carries, "working" text, "done" text, what the page shows)
+CARDS: dict[str, tuple[str, str, str, str, str]] = {
+    "show_chart": (CHART_URI, "chart-card", "Drawing the chart", "Chart ready",
+                   "A chart of the planets by house and sign, with a table of the same placements."),
+    "show_transits": ("ui://vedic/transit-card-v1.html", "transit-card", "Setting up the transit animation",
+                      "Transit animation ready", "An animated chart of the planets moving over a date range."),
+    "show_dasha": ("ui://vedic/dasha-card-v1.html", "dasha-card", "Laying out the dasha timeline",
+                   "Dasha timeline ready", "A timeline of the dasha periods with today marked."),
+    "show_today": ("ui://vedic/today-card-v1.html", "today-card", "Reading today's sky", "Today's panel ready",
+                   "Today's panchanga and where the planets are against the birth chart."),
+    "show_strength": ("ui://vedic/strength-card-v1.html", "strength-card", "Measuring planetary strength",
+                      "Strength chart ready", "Planet strength (shadbala) and ashtakavarga points as bars."),
 }
-RESOURCE_META = {
-    "ui": {"prefersBorder": True, "csp": {"connectDomains": [], "resourceDomains": []}},
-    "openai/widgetPrefersBorder": True,
-    "openai/widgetDescription": "A chart of the planets by house and sign, with a table of the same placements.",
-    "openai/widgetCSP": {"connect_domains": [], "resource_domains": []},
-}
+
+
+def tool_meta(tool: str) -> dict:
+    """Linking a tool to its page: the standard key first, ChatGPT's older alias beside it."""
+    uri, _kind, working, done, _what = CARDS[tool]
+    return {"ui": {"resourceUri": uri}, "openai/outputTemplate": uri,
+            "openai/toolInvocation/invoking": working, "openai/toolInvocation/invoked": done}
+
+
+def resource_meta(tool: str) -> dict:
+    what = CARDS[tool][4]
+    return {"ui": {"prefersBorder": True, "csp": {"connectDomains": [], "resourceDomains": []}},
+            "openai/widgetPrefersBorder": True, "openai/widgetDescription": what,
+            "openai/widgetCSP": {"connect_domains": [], "resource_domains": []}}
+
+
+TOOL_META = tool_meta("show_chart")
+RESOURCE_META = resource_meta("show_chart")
+
+
+def page_html(uri: str) -> str:
+    if uri == CHART_URI:
+        return chart_html()
+    from vedic_mcp import cards
+    return cards.page(uri)
 
 
 def chart_html() -> str:
@@ -81,15 +107,16 @@ def chart_payload(r: dict) -> dict:
 
 
 # ----------------------------------------------------------------------------- server wiring
-def split_tool_result(result):
-    """The show_chart tool returns the usual envelope whose data is {"summary", "view"}. Make the MCP result: summary as text for the model, view as
-    structuredContent for the page. Anything else is returned unchanged."""
+def split_tool_result(result, tool: str = TOOL):
+    """A card tool returns the usual envelope whose data is {"summary", "view", "heavy"?}. Make the MCP result: summary as
+    text for the model, view as structuredContent for the page, heavy (if any) as page-only _meta. Anything else is
+    returned unchanged; a failed call becomes a plain tool error with no empty card."""
     from mcp import types
     try:
         if getattr(result, "isError", False) or len(result.content) != 1:
             return result
         data = json.loads(result.content[0].text)
-        if data.get("status") == "failed":      # a failed call is an error for the model and shows no empty card
+        if data.get("status") == "failed":
             return types.CallToolResult(content=[types.TextContent(type="text", text=str(data.get("error") or "failed"))],
                                         isError=True)
         if data.get("status") not in ("ok", "degraded"):
@@ -98,26 +125,31 @@ def split_tool_result(result):
         summary, view = data["summary"], data["view"]
     except Exception:  # noqa: BLE001 - not our payload
         return result
-    if not isinstance(summary, str) or not isinstance(view, dict) or view.get("kind") != "chart-card":
+    if not isinstance(summary, str) or not isinstance(view, dict) or view.get("kind") != CARDS[tool][1]:
         return result
+    meta = tool_meta(tool)
+    if data.get("heavy") is not None:
+        meta[HEAVY] = data["heavy"]
     return types.CallToolResult(content=[types.TextContent(type="text", text=summary)], structuredContent=view,
-                                _meta=dict(TOOL_META))  # type: ignore[call-arg]
+                                _meta=meta)  # type: ignore[call-arg]
 
 
 def install(server, key_for) -> None:
-    """Add the card page to a Gradio MCP server and split show_chart results. Safe to call on any server object."""
+    """Add the card pages to a Gradio MCP server and split card-tool results. Safe to call on any server object."""
     from mcp import types
 
     if getattr(server, "_vedic_widget", False):
         return
     server._vedic_widget = True
+    by_uri = {c[0]: t for t, c in CARDS.items()}
 
     call = server.request_handlers.get(types.CallToolRequest)
     if call is not None:
         async def wrapped_call(req):
             res = await call(req)
-            if key_for(req.params.name) == TOOL:
-                return types.ServerResult(split_tool_result(res.root))
+            tool = key_for(req.params.name)
+            if tool in CARDS:
+                return types.ServerResult(split_tool_result(res.root, tool))
             return res
         server.request_handlers[types.CallToolRequest] = wrapped_call
 
@@ -125,20 +157,23 @@ def install(server, key_for) -> None:
 
     async def wrapped_list(req):
         res = await lst(req) if lst is not None else types.ServerResult(types.ListResourcesResult(resources=[]))
-        if not any(str(r.uri) == CHART_URI for r in res.root.resources):
-            res.root.resources.append(types.Resource(
-                uri=CHART_URI, name="chart_card", title="Chart card", mimeType=MIME,
-                description="Page that draws a chart inside the chat. Used by the show_chart tool.",
-                _meta=RESOURCE_META))  # type: ignore[call-arg]
+        have = {str(r.uri) for r in res.root.resources}
+        for tool, (uri, _kind, _w, _d, what) in CARDS.items():
+            if uri not in have:
+                res.root.resources.append(types.Resource(
+                    uri=uri, name=tool.replace("show_", "") + "_card", title=what.split(",")[0].split(" with ")[0],
+                    mimeType=MIME, description=f"{what} Used by the {tool} tool.",
+                    _meta=resource_meta(tool)))  # type: ignore[call-arg]
         return res
     server.request_handlers[types.ListResourcesRequest] = wrapped_list
 
     read = server.request_handlers.get(types.ReadResourceRequest)
 
     async def wrapped_read(req):
-        if str(req.params.uri) == CHART_URI:
+        uri = str(req.params.uri)
+        if uri in by_uri:
             return types.ServerResult(types.ReadResourceResult(contents=[types.TextResourceContents(
-                uri=CHART_URI, mimeType=MIME, text=chart_html(), _meta=RESOURCE_META)]))  # type: ignore[call-arg]
+                uri=uri, mimeType=MIME, text=page_html(uri), _meta=resource_meta(by_uri[uri]))]))  # type: ignore[call-arg]
         if read is None:
             raise ValueError(f"Resource not found: {req.params.uri}")
         return await read(req)

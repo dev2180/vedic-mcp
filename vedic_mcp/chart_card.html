@@ -8,21 +8,23 @@
   :root { color-scheme: light dark; --ink: #1b1b2f; --muted: #626278; --line: rgba(120,120,150,.35); --chip: rgba(120,120,150,.14); --on: #3b2f8f; --onbg: rgba(120,100,230,.16); }
   :root[data-theme="dark"] { --ink: #ececf5; --muted: #a2a2bb; --on: #d9d2ff; --onbg: rgba(150,130,255,.22); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #ececf5; --muted: #a2a2bb; --on: #d9d2ff; --onbg: rgba(150,130,255,.22); } }
-  html, body { margin: 0; background: transparent; color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  #app { padding: 10px; max-width: 640px; margin: 0 auto; }
+  html, body { margin: 0; background: transparent; color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  *, *::before, *::after { box-sizing: border-box; }
+  #app { padding: 14px 16px 18px; max-width: 640px; margin: 0 auto; overflow-wrap: anywhere; }
   .note { color: var(--muted); margin: 12px 2px; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-  .tab { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .tab { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 15px; }
   .tab[aria-selected="true"] { background: var(--onbg); color: var(--on); border-color: var(--on); }
   .tab:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
   figure { margin: 0; }
   .art { border-radius: 12px; overflow: hidden; line-height: 0; }
   .art svg { width: 100%; height: auto; display: block; }
-  figcaption { color: var(--muted); font-size: 12.5px; margin: 8px 2px 0; }
+  figcaption { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
   details { margin-top: 10px; }
-  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14.5px; padding: 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14.5px; }
+  .tbl { overflow-x: auto; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { color: var(--muted); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .sub { color: var(--muted); }
@@ -110,7 +112,7 @@
         tr.appendChild(el("td", "sub", r.nakshatra ? r.nakshatra + (r.pada ? " " + r.pada : "") : ""));
         t.appendChild(tr);
       });
-      d.appendChild(t); d.open = true; app.appendChild(d);
+      var sc = el("div", "tbl"); sc.appendChild(t); d.appendChild(sc); d.open = true; app.appendChild(d);
     }
     fit();
   }

@@ -34,3 +34,4 @@ htmlcov/
 *.sqlite
 *.sqlite3
 *.db
+tests/_shots/

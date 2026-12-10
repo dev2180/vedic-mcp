@@ -20,8 +20,9 @@ MOMENT = dict(datetime_iso="2026-12-10T12:00:00+05:30", latitude=28.6139, longit
 SKIP = {"apply_video", "report_issue", "save_profile", "forget_me", "my_updates", "my_profile", "issue_log"}  # need network/account
 RESPONSE_LIMIT = 20_000  # characters, about 5,000 tokens
 EXCEPTIONS = {"transit_animation_html": 40_000,  # a whole self-contained HTML page
-              "transit_animation_data": 30_000}  # raw frames the model can render itself
-TOOL_LIST_LIMIT = 60_000   # characters of titles + descriptions + parameter schemas for all tools (raised from 58,000 for show_chart)
+              "transit_animation_data": 30_000,
+              "show_transits": 30_000}  # frame data for the card; it travels as page-only _meta, not in the model's text  # raw frames the model can render itself
+TOOL_LIST_LIMIT = 66_000   # characters of titles + descriptions + parameter schemas for all tools (raised from 58,000 for the five card tools)
 PER_TOOL_LIMIT = 3_000
 PNG_LIMIT = 150_000  # bytes at the default width
 

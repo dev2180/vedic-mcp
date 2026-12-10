@@ -932,7 +932,7 @@ def render_chart_image(natal_datetime_iso: str = "", natal_latitude: float = 0.0
                        chart: str = "D1", style: str = "north", reference: str = "lagna", when_iso: str = "",
                        layers: str = "natal,transit,retro", planets: str = "", width: int = 900, token: str = "",
                        request: gr.Request = None):
-    """One chart as a PNG picture, ready to show. Same logic-checked drawing as render_chart, but returned as an image, so
+    """One chart as a PNG picture. ChatGPT cannot display images from tools; use show_chart there. Same logic-checked drawing as render_chart, but returned as an image, so
     nothing has to be converted. One chart per call (D1 ... D60); for several charts or the placement data use render_chart.
 
     Args:
@@ -995,7 +995,95 @@ def show_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_
 
 # Links the tool to the chart card page; Gradio sends this as the tool's _meta in tools/list.
 from vedic_mcp import widget as _widget  # noqa: E402
-show_chart._mcp_meta = _widget.TOOL_META
+show_chart._mcp_meta = _widget.tool_meta("show_chart")
+
+
+def show_transits(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+                  start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1", frames: int = 90,
+                  mode: str = "overlay", style: str = "north", layers: str = "", token: str = "",
+                  request: gr.Request = None) -> str:
+    """Play the transits as an animation card inside the chat: planets moving over the birth chart, with play, speed and scrubber.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        start_date: Window start, YYYY-MM-DD; empty = today.
+        end_date: Window end; empty = 120 days after the start (up to 3660; 90 with the Moon).
+        planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
+        chart: Divisional chart shown first: D1 (default), D9 or D10 or any other single chart.
+        frames: Frames, 2 to 700 (default 90).
+        mode: overlay (default), natal or transit.
+        style: north (default), south or wheel.
+        layers: Comma list to switch on: lines, lines_transit, lines_natal, nakshatra, degrees.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import cards
+        return cards.transits_payload(natal_datetime_iso=natal_datetime_iso, natal_latitude=natal_latitude,
+                                      natal_longitude=natal_longitude, start_date=start_date, end_date=end_date,
+                                      planets=planets, chart=chart, frames=frames, mode=mode, style=style, layers=layers,
+                                      token=token, request=request)
+    return _run(go)
+
+
+def show_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0, when_iso: str = "",
+               token: str = "", request: gr.Request = None) -> str:
+    """Show the Vimshottari dasha as a timeline card inside the chat: all mahadashas, the antardashas of the running one, today marked.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        when_iso: Moment to mark as "today"; empty = now.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import cards
+        return cards.dasha_payload(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, token, request)
+    return _run(go)
+
+
+def show_today(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0, when_iso: str = "",
+               latitude: float = 28.6139, longitude: float = 77.2090, place: str = "New Delhi", token: str = "",
+               request: gr.Request = None) -> str:
+    """Show today's panchanga and the planets against the birth chart as one card inside the chat.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        when_iso: Moment with UTC offset, e.g. "2026-12-10T12:00:00+05:30"; empty = now.
+        latitude: Latitude of where the user is now (sunrise, Rahu kaala). Default New Delhi.
+        longitude: Longitude of where the user is now. Default New Delhi.
+        place: Name of that place, shown on the card.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import cards
+        return cards.today_payload(natal_datetime_iso, natal_latitude, natal_longitude, when_iso, latitude, longitude,
+                                   place, token, request)
+    return _run(go)
+
+
+def show_strength(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0, token: str = "",
+                  request: gr.Request = None) -> str:
+    """Show planetary strength (shadbala) and ashtakavarga points as bars inside the chat.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import cards
+        return cards.strength_payload(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
+for _name in ("show_transits", "show_dasha", "show_today", "show_strength"):
+    globals()[_name]._mcp_meta = _widget.tool_meta(_name)
 
 
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
@@ -1005,7 +1093,8 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
-         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, show_chart]
+         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, show_chart,
+         show_transits, show_dasha, show_today, show_strength]
 
 
 def _inputs(fn):

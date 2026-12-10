@@ -43,4 +43,4 @@ packages = ["vedic_mcp"]
 version = { attr = "vedic_mcp.__version__" }
 
 [tool.setuptools.package-data]
-vedic_mcp = ["*.png", "fonts/*"]
+vedic_mcp = ["*.png", "*.html", "*.js", "fonts/*"]

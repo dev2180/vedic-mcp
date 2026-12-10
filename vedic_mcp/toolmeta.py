@@ -60,6 +60,10 @@ TABLE: dict[str, tuple] = {
     "render_chart": ("Draw a chart (SVG)", _R),
     "render_chart_image": ("Draw a chart (PNG image)", _R),
     "show_chart": ("Show a chart in the chat", _R),
+    "show_transits": ("Play the transits in the chat", _R),
+    "show_dasha": ("Show the dasha timeline in the chat", _R),
+    "show_today": ("Show today's panchanga and planets in the chat", _R),
+    "show_strength": ("Show planet strength in the chat", _R),
 }
 
 # name -> (when to use it / what to use instead, example call). Birth details are left out of the examples: leave them
@@ -110,8 +114,12 @@ GUIDE: dict[str, tuple[str, str]] = {
     "report_issue": ("A tool errored, was wrong or confusing. Files a report to the owner; avoid birth details.", 'report_issue(summary="shadbala returned an error", tool_name="shadbala")'),
     "issue_log": ("Read back filed reports (your own, or all for the owner).", 'issue_log(status="open")'),
     "chart_layouts": ("Geometry and rules to draw a chart yourself. To get a finished drawing use render_chart.", 'chart_layouts(style="north")'),
-    "render_chart_image": ("One finished chart as a PNG picture, with logic-checked placements. Show it as returned; one chart per call.", 'render_chart_image(chart="D9")'),
-    "show_chart": ("The user wants to SEE a chart: draws it as a card in the chat (ChatGPT and Claude), with a placements table. Do not redraw it.", 'show_chart(charts="D9")'),
+    "render_chart_image": ("PNG picture of one chart, for apps that display images (Claude). ChatGPT does NOT display it: there use show_chart.", 'render_chart_image(chart="D9")'),
+    "show_chart": ("DEFAULT for any request to see, show or draw a chart, in ChatGPT and Claude: draws it as a card in the chat with a placements table. Do not redraw it.", 'show_chart(charts="D9")'),
+    "show_transits": ("The user wants to WATCH transits move (a window of days to years): plays an animated chart card in the chat. For a plain list of transit facts use transit_now.", 'show_transits(start_date="2026-12-10", end_date="2027-03-10")'),
+    "show_dasha": ("The user wants to SEE their dasha periods: timeline card with today marked. For exact dates in data form use vimshottari_dasha.", "show_dasha()"),
+    "show_today": ("'How is today?': card with panchanga and the planets against the birth chart. Pass the user's current latitude/longitude.", 'show_today(latitude=28.61, longitude=77.21, place="New Delhi")'),
+    "show_strength": ("The user wants to SEE planet strength: bars for shadbala and ashtakavarga. For the full numbers use shadbala or ashtakavarga.", "show_strength()"),
     "render_chart": ("Finished chart as SVG (north, south or wheel) with logic-checked placements. Show the svg as returned; do not redraw.", 'render_chart(style="north", charts="D10")'),
 }
 

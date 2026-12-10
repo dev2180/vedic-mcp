@@ -24,7 +24,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, ROOT)
 
-TOOL_LIST_LIMIT = 60_000          # characters across the tools/list reply (see tests/test_budgets.py)
+TOOL_LIST_LIMIT = 66_000          # characters across the tools/list reply (see tests/test_budgets.py)
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}T")
 RESULTS: list[tuple[str, str, str]] = []

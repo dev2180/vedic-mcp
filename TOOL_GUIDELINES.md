@@ -78,3 +78,12 @@ steps only a person can do (paid plan, logo rights, submission, custom domain).
 - `tests/test_widget.py` covers the payload, the MCP wire format and the page in headless Chrome (host messages,
   `window.openai`, a hostile drawing). It skips the browser part if Chrome or Playwright is missing.
 - Keep `render_chart_image` for clients that do show images; use `render_chart` when the model needs the raw SVG.
+
+### More cards
+
+Four more card tools follow the same pattern (`vedic_mcp/cards.py` builds the data, `widget.CARDS` is the registry):
+`show_transits` (animation; the bulk frame data travels in page-only `_meta["vedic/heavy"]`, not in the model's text),
+`show_dasha` (timeline), `show_today` (panchanga + planets against the birth chart) and `show_strength` (shadbala and
+ashtakavarga bars). To add one: write the page (`<!--BASE-->` and `<!--BRIDGE-->` are filled in), a `*_payload` builder, the
+tool with `_mcp_meta = widget.tool_meta(name)`, an entry in `widget.CARDS`, `toolmeta.TABLE`/`GUIDE`, and a line in
+`tests/test_cards.py`. The `view` the model sees must stay small (tests enforce it).

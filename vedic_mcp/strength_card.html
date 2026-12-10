@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Strength</title>
+<!--BASE-->
+<style>
+  .lbl { width: 92px; }
+  .val { flex-basis: 100%; text-align: left; padding-left: 100px; margin-top: -4px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fill.ok { background: var(--ok); opacity: .85; } .fill.low { background: var(--warn); opacity: .9; }
+  .cols { display: flex; align-items: flex-end; gap: 2px; height: 150px; margin: 4px 0 0; position: relative; }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; }
+  .col .b { width: 100%; border-radius: 4px 4px 0 0; background: var(--bar); }
+  .col.lag .b { background: var(--ok); }
+  .col .t { white-space: nowrap; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .col .n { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .avg { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink); opacity: .55; }
+  td.h, th.h { text-align: center; padding: 6px 7px; font-variant-numeric: tabular-nums; border-bottom: 0; font-size: 14px; min-width: 34px; }
+  .tbl table { min-width: 520px; }
+  .legend { color: var(--muted); font-size: 13.5px; margin: 6px 2px; }
+</style></head>
+<body><div id="app" aria-live="polite"><p class="note">Measuring strength…</p></div>
+<!--BRIDGE-->
+<script>
+(function () {
+  "use strict";
+  var B = window.VedicBridge, el = B.el, app = document.getElementById("app");
+  function render(v) {
+    app.textContent = "";
+    app.appendChild(el("h2", "", "Shadbala: strength against the minimum"));
+    var max = Math.max.apply(null, v.shadbala.map(function (r) { return r.ratio; }).concat([1.2])) * 1.08;
+    v.shadbala.forEach(function (r) {
+      var row = el("div", "row"), l = el("span", "lbl"); l.appendChild(B.chip(r.planet)); row.appendChild(l);
+      var tr = el("div", "track"), f = el("div", "fill " + (r.meets ? "ok" : "low")); f.style.width = (r.ratio / max * 100) + "%"; tr.appendChild(f);
+      var m = el("div", "mark"); m.style.left = (1 / max * 100) + "%"; m.title = "minimum"; tr.appendChild(m);
+      var c = r.components; tr.title = Object.keys(c).map(function (k) { return k + " " + c[k]; }).join(", ");
+      row.appendChild(tr); row.appendChild(el("span", "val", r.rupas + " / " + r.required + " rupas")); app.appendChild(row);
+    });
+    app.appendChild(el("div", "legend", "Black line = the minimum each planet needs (ratio 1.0). Green meets it, amber falls short. Hover a bar for the six components."));
+
+    app.appendChild(el("h2", "", "Sarvashtakavarga: points per sign (average " + v.sav_average + ")"));
+    var peak = Math.max.apply(null, v.sav.map(function (r) { return r.points; }).concat([v.sav_average * 1.2])) * 1.1;
+    var cols = el("div", "cols");
+    v.sav.forEach(function (r) {
+      var c = el("div", "col" + (r.lagna ? " lag" : "")); c.title = r.sign + ": " + r.points + (r.lagna ? " (lagna)" : "");
+      c.appendChild(el("div", "n", r.points)); var b = el("div", "b"); b.style.height = (r.points / peak * 100 * 0.74) + "%"; c.appendChild(b); c.appendChild(el("div", "t", r.sign.slice(0, 3))); cols.appendChild(c);
+    });
+    var a = el("div", "avg"); a.style.bottom = "calc(" + (v.sav_average / peak * 100 * 0.78) + "% + 16px)"; cols.appendChild(a);
+    app.appendChild(cols);
+    app.appendChild(el("div", "legend", "Green = the lagna sign. Dashed line = the average."));
+
+    var d = el("details"); d.appendChild(el("summary", "sub", "Bhinnashtakavarga (points by planet and sign)"));
+    var tb = el("table"), hd = el("tr"); hd.appendChild(el("th", "", ""));
+    v.sav.forEach(function (r) { hd.appendChild(el("th", "h", r.sign.slice(0, 2))); }); tb.appendChild(hd);
+    v.bav.forEach(function (r) {
+      var tr = el("tr"), c = el("td"); c.appendChild(B.chip(r.planet, B.AB[r.planet] || r.planet)); tr.appendChild(c);
+      r.points.forEach(function (n) { var td = el("td", "h", n); td.style.background = "rgba(120,100,230," + (Math.min(8, n) / 8 * 0.55).toFixed(2) + ")"; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    var sc = el("div", "tbl"); sc.appendChild(tb); d.appendChild(sc); d.open = false; app.appendChild(d);
+    app.appendChild(el("p", "note", "Strongest: " + v.strongest + ". Weakest: " + v.weakest + ". Numbers only; what they mean is for interpretation."));
+    B.fit();
+  }
+  B.on(function (x) { if (x.view.kind === "strength-card") { render(x.view); } });
+})();
+</script></body></html>
