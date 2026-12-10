@@ -21,7 +21,8 @@ instance; desktop clients can use the local one.
 
 - Positions, houses, nakshatras, 19 divisional charts (D1 to D60)
 - Vimshottari dasha, transits, Ashtakavarga, strength, yogas
-- Chart rendering: North diamond, South grid, wheel; layered transit animation
+- Chart rendering: North diamond, South grid, wheel; PNG images; and cards that draw charts, transit animations, dasha timelines,
+  today's panchanga and strength bars inside ChatGPT and Claude (`show_chart`, `show_transits`, `show_dasha`, `show_today`, `show_strength`)
 - `report_issue` / `issue_log` tools so an assistant can file its own complaints
 
 ## Licence
