@@ -17,7 +17,8 @@ EXAMPLE_BIRTH = "2000-01-01T06:30:00+05:30"  # made-up, for descriptions only
 
 
 def _j(result: dict) -> str:
-    return json.dumps(result, ensure_ascii=False, indent=1)
+    """Compact JSON: indentation costs about a quarter of every response and carries no information for a model."""
+    return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
 
 def _run(fn, *args, **kwargs) -> str:
@@ -49,13 +50,13 @@ def transit_now(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal
     planets and natal houses, conjunctions, and the next sign ingress. Empty birth fields = saved profile.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset, e.g. "2000-01-01T06:30:00+05:30". Empty = saved profile.
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: Date YYYY-MM-DD or moment with offset; empty means now. Historical and future dates work.
         charts: Natal divisional charts to place the transits in, e.g. "D9,D10"; empty for none.
         planets: Optional comma list to limit the planets, e.g. "Saturn,Jupiter".
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -69,9 +70,9 @@ def chart_data(natal_datetime_iso: str, natal_latitude: float, natal_longitude: 
     natal to natal), dignity, house lords/occupants, and the current Vimshottari dasha.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: Optional transit date (YYYY-MM-DD) or moment with offset; empty means now.
     """
     def go():
@@ -89,9 +90,9 @@ def moon_forecast(natal_datetime_iso: str, natal_latitude: float, natal_longitud
     transits. Max 366 days per call; call again with a later start_date for more.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         days: Length of the window in days (1-366).
     """
@@ -108,9 +109,9 @@ def transit_events(natal_datetime_iso: str, natal_latitude: float, natal_longitu
     planets: Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu (Moon: use moon_forecast).
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         days: Window length in days (1-3660).
         planets: Optional comma list, e.g. "Saturn,Jupiter,Rahu". Empty means all.
@@ -129,9 +130,9 @@ def transit_series(natal_datetime_iso: str, natal_latitude: float, natal_longitu
     Max 400 rows.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         days: Window length in days.
         step_days: Days between rows (1 = daily, 30 = roughly monthly).
@@ -148,7 +149,7 @@ def dasha_timeline(natal_datetime_iso: str, start_date: str = "", years: float =
     a future window, so dasha changes can be combined with transits.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         years: Window length in years (up to 120).
     """
@@ -168,9 +169,9 @@ def outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitude: flo
     the Moon's sign stays for the next 30 days. Computed locally; do not search the web.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         months: Look-ahead in months (1-120). Use 12 for next year, 60 for five years.
     """
@@ -187,9 +188,9 @@ def natal_combos(natal_datetime_iso: str, natal_latitude: float, natal_longitude
     produced it.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
     """
     def go():
         from vedic_mcp import chart
@@ -205,9 +206,9 @@ def dasha_outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitud
     lord sits from the mahadasha lord.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         years: Window length in years (default 10).
     """
@@ -224,9 +225,9 @@ def transit_triggers(natal_datetime_iso: str, natal_latitude: float, natal_longi
     IST dates when Saturn, Jupiter, Rahu, Ketu or Mars conjoin each natal planet or the lagna.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         days: Window length in days (1-3660).
         planets: Optional comma list of transiting planets; default Saturn,Jupiter,Rahu,Ketu,Mars.
@@ -251,9 +252,9 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
 
     Args:
         video_url: YouTube link or 11-character video id.
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         transcript_text: Optional transcript you already have; skips the server-side fetch.
         focus: Optional topic to concentrate on, e.g. "career" or "Saturn".
         part: Part number to return (1 = first). Use the next value when told to continue.
@@ -280,12 +281,12 @@ def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude
     signed-in connector, or with the private token from the Account tab.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
-        natal_latitude: Birth latitude in decimal degrees.
-        natal_longitude: Birth longitude in decimal degrees.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         label: Optional short name for this profile.
         place: Optional birth place text.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import account
@@ -298,7 +299,7 @@ def my_profile(token: str = "", request: gr.Request = None) -> str:
     """Show the saved birth details and how far the saved update feed has been computed.
 
     Args:
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import account
@@ -314,7 +315,7 @@ def my_updates(token: str = "", horizon_days: int = 30, include_stored: bool = F
     the still-upcoming events returned earlier.
 
     Args:
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
         horizon_days: How far ahead to cover, 1-90 days.
         include_stored: Also return earlier-saved events that have not happened yet.
         reset: Forget the saved progress and recompute the whole horizon.
@@ -329,7 +330,7 @@ def forget_me(token: str = "", confirm: str = "", request: gr.Request = None) ->
     """Erase the saved profile, caches and sign-in for this account. Pass confirm="DELETE" to proceed.
 
     Args:
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
         confirm: Must be exactly DELETE.
     """
     def go():
@@ -348,14 +349,14 @@ def jyotisha_snapshot(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
     everything. Natal work is cached, so repeat calls are cheap.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         sections: Comma list of sections, "all", or empty for the default set.
         when_iso: "As of" date or moment for dasha, transits, upcoming and panchanga; empty means now.
         charts: Divisional charts for the divisional section and transit houses, e.g. "D9,D10,D60".
         year_convention: Dasha year convention (julian_365.25 default).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -372,12 +373,12 @@ def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     Moon, Sade Sati status, and the high-severity ambiguities. Facts only; follow with other tools for detail.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: "As of" date or moment; empty means now.
         year_convention: Dasha year convention (julian_365.25 default).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -387,7 +388,7 @@ def jyotisha_context(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
 
 def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                            start_date: str = "", end_date: str = "", planets: str = "", charts: str = "D1,D9,D10",
-                           frames: int = 120, token: str = "", request: gr.Request = None) -> str:
+                           frames: int = 60, token: str = "", request: gr.Request = None) -> str:
     """Raw animation material so you can build the transit animation yourself: evenly spaced frames with
     every transiting planet's longitude and retrograde flag, the natal and transit sign of each planet in each
     requested divisional chart, ingress/station/conjunction events, the North Indian chart geometry (house
@@ -395,15 +396,15 @@ def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float =
     supports.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: Window start, YYYY-MM-DD; empty means now.
         end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
         planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
         charts: Divisional charts to include, e.g. "D1,D9,D10" (D1 is always added). More charts = more data.
-        frames: Number of frames, 2 to 700. Default 120.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        frames: Number of frames, 2 to 700. Default 60 (raise for smoother motion; output grows with it).
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -414,7 +415,7 @@ def transit_animation_data(natal_datetime_iso: str = "", natal_latitude: float =
 
 def transit_animation_html(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                            start_date: str = "", end_date: str = "", planets: str = "", charts: str = "D1,D9,D10",
-                           frames: int = 120, chart: str = "D1", mode: str = "overlay", style: str = "north", layers: str = "",
+                           frames: int = 60, chart: str = "D1", mode: str = "overlay", style: str = "north", layers: str = "",
                            token: str = "", request: gr.Request = None) -> str:
     """A complete, self-contained HTML page (no network needed) that animates the transits on a North Indian
     diamond chart: switchable divisional charts, natal / transit / overlay modes, play/pause, speed, scrubber,
@@ -423,19 +424,19 @@ def transit_animation_html(natal_datetime_iso: str = "", natal_latitude: float =
     can show HTML; otherwise use transit_animation (link).
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: Window start, YYYY-MM-DD; empty means now.
         end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
         planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
         charts: Divisional charts the page can switch between, e.g. "D1,D9,D10". Fewer = smaller page.
-        frames: Number of frames, 2 to 700. Default 120 keeps the page small.
+        frames: Number of frames, 2 to 700. Default 60 keeps the page small.
         chart: Divisional chart shown first (must be one of `charts`).
         mode: "natal", "transit" or "overlay". Default overlay.
         style: Chart style to open with: north (diamond, default), south (grid) or wheel. The user can switch on the page.
         layers: Comma list to switch on at start: lines (aspect lines, both sets), lines_transit, lines_natal, nakshatra, degrees. Default none.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -448,17 +449,15 @@ def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
                       start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1",
                       mode: str = "overlay", style: str = "north", layers: str = "", token: str = "",
                       request: gr.Request = None) -> str:
-    """Returns a link to a live North Indian (diamond) chart animation of the transits over a window. The
-    page shows any divisional chart (D1, D9, D10, D2 ... D60, switchable on the page) with the natal planets
-    and the moving transiting planets overlaid in the houses of that chart, retrograde marks, a live table of
-    signs and houses, and ingress/station events popping up as they pass. Play/pause, speed and a scrubber.
-    Share the link with the user whenever transits are discussed; every transit tool also returns one in its
+    """Returns a link to a live North Indian chart animation of transits over a window: switchable divisional charts,
+    natal planets with moving transit planets overlaid, retrograde marks, a live house table, event pop-ups, play/pause,
+    speed and scrubber. Share the link whenever transits are discussed; every transit tool also returns one in its
     `animation` field.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: Window start, YYYY-MM-DD; empty means now.
         end_date: Window end; empty means 120 days after the start. Up to 3660 days (90 with the Moon).
         planets: Comma list, e.g. "Saturn,Jupiter,Rahu". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
@@ -466,7 +465,7 @@ def transit_animation(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
         mode: "natal", "transit" or "overlay" (natal planets plus transits). Default overlay.
         style: north (diamond, default), south (grid) or wheel; switchable on the page.
         layers: Comma list to switch on at start: lines, lines_transit, lines_natal, nakshatra, degrees. Default none.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -483,11 +482,11 @@ def ambiguity_report(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     Lagna-, varga- or dasha-date-specific claims with confidence.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         year_convention: Dasha year convention used for the dasha comparison (julian_365.25 default).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -503,15 +502,15 @@ def vimshottari_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
     convention is reported and selectable (julian_365.25, savana_360, sidereal_365.25636, gregorian_365.2425).
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         depth: "maha", "antar" or "pratyantar": how deep to list periods. Default antar.
         from_date: Start of the window to list (YYYY-MM-DD or with offset). Empty = the running period's span.
         to_date: End of the window. Empty = five years after from_date when from_date is given.
         when_iso: "As of" date for the running period; empty means now. Any date within 120 years of birth.
         year_convention: Dasha year length convention, see above. Default julian_365.25.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -527,14 +526,14 @@ def transit_timeline(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     planet-planet conjunctions, each with the natal house from Lagna and from the Moon. Up to 3660 days.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: Window start, YYYY-MM-DD or with offset; empty means now.
         end_date: Window end; empty means one year after the start.
         planets: Optional comma list, e.g. "Saturn,Jupiter,Rahu". Default: all but the Moon.
         include_moon: Also list Moon sign changes (many events; narrow the window).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -549,12 +548,12 @@ def moon_transit(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
     from natal Lagna and natal Moon. Computed locally, do not search the web for it.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: First day YYYY-MM-DD (IST day); empty means today.
         days: How many days, 1 to 120.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -569,13 +568,13 @@ def transit_aspects(natal_datetime_iso: str = "", natal_latitude: float = 0.0, n
     angular separation, and which are within orb, sorted tightest first.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: Date or moment for the transits; empty means now.
         orb: Orb in degrees for the within_orb flag. Default 5.
         planets: Optional comma list of transiting planets to include.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -591,13 +590,13 @@ def transit_dasha(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
     the upcoming dasha changes. Structured facts for correlating dasha with transit.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: Date or moment; empty means now.
         year_convention: Dasha year convention (julian_365.25 default).
         charts: Natal divisional charts to show transit houses in, e.g. "D9,D10".
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -612,13 +611,13 @@ def saturn_cycles(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
     running phase, and every crossing of natal Saturn (Saturn return).
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         when_iso: Reference date; empty means now.
         years_back: Years before the reference date to include, 0 to 90.
         years_forward: Years after the reference date to include, 1 to 90.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -633,12 +632,12 @@ def eclipse_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, 
     visibility is not computed.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         start_date: Window start; empty means now.
         years: Length of the window in years, up to 20.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -653,11 +652,11 @@ def divisional_charts(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
     empty to use your saved profile (signed-in connector). Conventions are returned, never silent.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset, e.g. "2000-01-01T06:30:00+05:30". Empty = saved profile.
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         charts: Which charts: names like "D1,D9,D10", "priority" (16 main vargas) or "all". Default D1,D9,D10.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -673,11 +672,11 @@ def planet_across_charts(planet: str, natal_datetime_iso: str = "", natal_latitu
 
     Args:
         planet: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu or Ketu.
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         charts: Charts to compare, e.g. "D1,D9,D10" or "priority" or "all".
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -691,10 +690,10 @@ def shadbala(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_lo
     """Six-fold planetary strength (Shadbala, BPHS): sthana, dig, kala, cheshta, naisargika, drik bala in virupas/rupas, ratio to the required minimum, Ishta/Kashta phala, rank. Strength is calculation; what it means is for the AI to interpret. Formula choices are listed in conventions (other software differs).
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -707,10 +706,10 @@ def ashtakavarga(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
     """Parashari Bhinnashtakavarga for the seven planets and Sarvashtakavarga by sign and house, with each planet's own bindus and strongest/weakest houses. Reductions (shodhana) are not computed.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -723,10 +722,10 @@ def yoga_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
     """Classical yogas (Pancha Mahapurusha, Gaja Kesari, Budha-Aditya, Raja, Dhana, Viparita Raja, Neecha Bhanga, Parivartana, Moon yogas, Kala Sarpa...). Each entry shows the rule, whether it is formed, the exact evidence, weakening factors and D9 placement. Both formed and not-formed yogas are listed.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -739,10 +738,10 @@ def arudha_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, n
     """Arudha padas A1-A12 (Arudha Lagna, Dara Pada A7, Upapada A12) with the derivation and the exception rule applied, occupants, and house from lagna and from AL.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -755,10 +754,10 @@ def nakshatra_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0
     """Nakshatra of the Lagna and every planet: pada, navamsa, lord and its placement, plus traditional deity, gana, yoni and symbol (labelled tradition).
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -771,10 +770,10 @@ def spiritual_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0
     """Atmakaraka and chara karakas (7- and 8-karaka schemes), Karakamsha, and the 4th/5th/8th/9th/12th houses with lords and occupants, plus Jupiter, Ketu and Saturn. Data for interpretation only.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -787,10 +786,10 @@ def upaya_analysis(natal_datetime_iso: str = "", natal_latitude: float = 0.0, na
     """Traditional remedies (deity, mantra, day, gemstone, charity, fast) for planets that are debilitated, combust, in a dusthana, retrograde malefics, or the running dasha lords. Remedies are tradition, not calculation or prescription.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha
@@ -865,7 +864,7 @@ def report_issue(summary: str, tool_name: str = "", severity: str = "bug", detai
         details: What you passed in and what came back (trim long outputs).
         expected: What you expected instead.
         client: Which assistant is reporting, e.g. "ChatGPT" or "Claude".
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import debug
@@ -880,7 +879,7 @@ def issue_log(limit: int = 20, status: str = "open", token: str = "", request: g
     Args:
         limit: How many to return, 1-100.
         status: open, closed or all.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import debug
@@ -911,16 +910,16 @@ def render_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
     a layer that is OFF unless you ask for it. Show the `svg` directly (artifact or image), or draw your own from `placements`.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile (signed-in connector).
-        natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
-        natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
         style: north (diamond, default), south or wheel.
         charts: Divisional charts, e.g. "D1", "D1,D9,D10" or "all" (up to 19).
         reference: lagna (default), moon (Chandra lagna) or sun (Surya lagna).
         when_iso: Transit moment, date or full ISO; empty = now. Only used when the transit layer is on.
         layers: Comma list of natal, transit, retro, degrees, nakshatra, lines. Default "natal,transit,retro".
         planets: Limit to these planets, e.g. "Saturn,Jupiter"; this also limits the aspect lines. Empty = all nine.
-        token: Leave empty when the connector is signed in; otherwise the private token from the Account tab.
+        token: Leave empty when signed in; otherwise your private token.
     """
     def go():
         from vedic_mcp import jyotisha

@@ -80,7 +80,7 @@ def test_failures_are_recorded_without_arguments():
 def test_health_reports_config_without_leaking_values(monkeypatch):
     monkeypatch.setenv("SUPADATA_API_KEY", "supersecretvalue")
     blob = api_tools.health()
-    assert '"supadata_key_set": true' in blob and "supersecretvalue" not in blob
+    assert json.dumps(json.loads(blob)["data"]).count('"supadata_key_set": true') == 1 and "supersecretvalue" not in blob
 
 
 def test_tools_registered_and_enveloped():

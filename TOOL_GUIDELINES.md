@@ -30,7 +30,7 @@ A tool is a plain function in `vedic_mcp/api_tools.py` that returns a JSON strin
   The example must use real parameter names; a test parses it. Leave birth details out of examples.
 
 ## 5. Output and errors
-- Keep a normal response under about 20,000 characters (it is paid for in the user's context). If a result can be
+- Keep a normal response under 20,000 characters (it is paid for in the user's context); `tests/test_budgets.py` enforces this, and the whole tool list must stay under its budget too. If a result can be
   large, add a window or limit parameter and say so in the description. `transit_animation_data` is the cautionary example.
 - Raise `ValueError` with a message that says what to do next. `core.envelope` turns it into `status: failed`.
   Never return tracebacks or secrets.
