@@ -145,6 +145,12 @@ def main(local: bool = False, host: str | None = None, port: int | None = None) 
         _kw["server_name"] = host
     if port:
         _kw["server_port"] = port
+    try:  # titles + read-only/destructive hints on every tool (Gradio cannot set them itself)
+        from vedic_mcp import toolmeta
+        if not toolmeta.install():
+            print("tool annotations not installed: unsupported Gradio")
+    except Exception as exc:  # noqa: BLE001
+        print(f"tool annotations not installed: {exc}")
     demo.launch(mcp_server=True, prevent_thread_lock=True, **_kw)
     if not local:
         try:  # sign-in pages; if this fails the rest of the app keeps running
