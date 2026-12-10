@@ -967,6 +967,37 @@ def render_chart_image(natal_datetime_iso: str = "", natal_latitude: float = 0.0
 render_chart_image.image_output = True  # the form and MCP show this tool's result as an image, not JSON
 
 
+def show_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
+               charts: str = "D1", style: str = "north", reference: str = "lagna", when_iso: str = "",
+               layers: str = "natal,transit,retro", planets: str = "", token: str = "",
+               request: gr.Request = None) -> str:
+    """Draw a chart as a card inside the chat, with a table of the placements. Use it when the user wants to SEE a chart.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        charts: Up to 4 divisional charts, e.g. "D1" or "D1,D9,D10".
+        style: north (diamond, default), south or wheel.
+        reference: lagna (default), moon or sun.
+        when_iso: Transit moment, date or full ISO; empty = now.
+        layers: Comma list of natal, transit, retro, degrees, nakshatra, lines.
+        planets: Limit to these planets, e.g. "Saturn,Jupiter". Empty = all nine.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import jyotisha, widget
+        r = jyotisha.render_chart(natal_datetime_iso, natal_latitude, natal_longitude, style, charts, reference,
+                                  when_iso, layers, planets, token, request)
+        return widget.chart_payload(r)
+    return _run(go)
+
+
+# Links the tool to the chart card page; Gradio sends this as the tool's _meta in tools/list.
+from vedic_mcp import widget as _widget  # noqa: E402
+show_chart._mcp_meta = _widget.TOOL_META
+
+
 TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data,
          natal_combos, dasha_outlook, transit_triggers,
          moon_forecast, transit_events, transit_series, dasha_timeline,
@@ -974,7 +1005,7 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
-         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image]
+         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, show_chart]
 
 
 def _inputs(fn):

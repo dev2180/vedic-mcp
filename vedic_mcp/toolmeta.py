@@ -59,6 +59,7 @@ TABLE: dict[str, tuple] = {
     "chart_layouts": ("Chart layout geometry", _R),
     "render_chart": ("Draw a chart (SVG)", _R),
     "render_chart_image": ("Draw a chart (PNG image)", _R),
+    "show_chart": ("Show a chart in the chat", _R),
 }
 
 # name -> (when to use it / what to use instead, example call). Birth details are left out of the examples: leave them
@@ -110,6 +111,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "issue_log": ("Read back filed reports (your own, or all for the owner).", 'issue_log(status="open")'),
     "chart_layouts": ("Geometry and rules to draw a chart yourself. To get a finished drawing use render_chart.", 'chart_layouts(style="north")'),
     "render_chart_image": ("One finished chart as a PNG picture, with logic-checked placements. Show it as returned; one chart per call.", 'render_chart_image(chart="D9")'),
+    "show_chart": ("The user wants to SEE a chart: draws it as a card in the chat (ChatGPT and Claude), with a placements table. Do not redraw it.", 'show_chart(charts="D9")'),
     "render_chart": ("Finished chart as SVG (north, south or wheel) with logic-checked placements. Show the svg as returned; do not redraw.", 'render_chart(style="north", charts="D10")'),
 }
 
@@ -199,6 +201,12 @@ def install() -> bool:
             decorate(res.root.tools)
             return res
         server.request_handlers[types.ListToolsRequest] = wrapped
+        try:
+            from vedic_mcp import widget
+            widget.install(server, key_for)
+        except Exception:  # noqa: BLE001 - a client without cards still gets every tool
+            import traceback
+            traceback.print_exc(limit=2)
         return server
 
     original_post = cls.postprocess_output_data

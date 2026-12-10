@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1b1b2f; --muted: #626278; --line: rgba(120,120,150,.35); --chip: rgba(120,120,150,.14); --on: #3b2f8f; --onbg: rgba(120,100,230,.16); }
+  :root[data-theme="dark"] { --ink: #ececf5; --muted: #a2a2bb; --on: #d9d2ff; --onbg: rgba(150,130,255,.22); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #ececf5; --muted: #a2a2bb; --on: #d9d2ff; --onbg: rgba(150,130,255,.22); } }
+  html, body { margin: 0; background: transparent; color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { padding: 10px; max-width: 640px; margin: 0 auto; }
+  .note { color: var(--muted); margin: 12px 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .tab { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--onbg); color: var(--on); border-color: var(--on); }
+  .tab:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  figure { margin: 0; }
+  .art { border-radius: 12px; overflow: hidden; line-height: 0; }
+  .art svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 12.5px; margin: 8px 2px 0; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"><p class="note">Drawing the chart…</p></div>
+<script>
+(function () {
+  "use strict";
+  var app = document.getElementById("app");
+  var state = { view: null, i: 0 };
+
+  // ---- the drawing is trusted server output, but it still goes through an allow-list before it touches the page
+  var ALLOWED = { svg: 1, g: 1, path: 1, rect: 1, circle: 1, ellipse: 1, line: 1, polyline: 1, polygon: 1, text: 1,
+                  tspan: 1, title: 1, desc: 1, defs: 1, lineargradient: 1, radialgradient: 1, stop: 1 };
+  function stripAttrs(el) {
+    Array.prototype.slice.call(el.attributes).forEach(function (a) {
+      var n = a.name.toLowerCase(), v = String(a.value);
+      if (n.indexOf("on") === 0 || n === "href" || n === "xlink:href" || n === "style" ||
+          /javascript:|expression\(|url\(\s*(?!#)/i.test(v)) { el.removeAttribute(a.name); }
+    });
+  }
+  function cleanSvg(markup) {
+    var doc = new DOMParser().parseFromString(String(markup), "image/svg+xml");
+    var root = doc.documentElement;
+    if (!root || root.localName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) { return null; }
+    (function walk(node) {
+      Array.prototype.slice.call(node.children).forEach(function (c) {
+        if (!ALLOWED[c.localName.toLowerCase()]) { c.parentNode.removeChild(c); return; }
+        stripAttrs(c); walk(c);
+      });
+    })(root);
+    stripAttrs(root);
+    return document.importNode(root, true);
+  }
+
+  // ---- drawing the card (text only goes in through textContent)
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = String(text); }
+    return e;
+  }
+  function render() {
+    var v = state.view;
+    app.textContent = "";
+    if (!v || !v.charts || !v.charts.length) { app.appendChild(el("p", "note", "No chart was received.")); return fit(); }
+    var c = v.charts[Math.min(state.i, v.charts.length - 1)];
+    if (v.charts.length > 1) {
+      var tabs = el("div", "tabs"); tabs.setAttribute("role", "tablist");
+      v.charts.forEach(function (x, idx) {
+        var b = el("button", "tab", x.chart); b.type = "button"; b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", idx === state.i ? "true" : "false"); b.title = x.name;
+        b.addEventListener("click", function () { state.i = idx; render(); });
+        tabs.appendChild(b);
+      });
+      app.appendChild(tabs);
+    }
+    var fig = el("figure"), art = el("div", "art"), svg = cleanSvg(c.svg);
+    if (svg) { art.appendChild(svg); } else { art.appendChild(el("p", "note", "The drawing could not be shown.")); }
+    fig.appendChild(art);
+    var cap = c.name + " (" + c.chart + ") · " + v.style + " style · houses from " + v.reference + ", " + c.reference_sign + " is house 1";
+    if (c.checks) { cap += " · checks " + c.checks; }
+    fig.appendChild(el("figcaption", "", cap));
+    app.appendChild(fig);
+
+    var rows = c.rows || [];
+    if (rows.length) {
+      var sets = {}; rows.forEach(function (r) { sets[r.set] = 1; });
+      var multi = Object.keys(sets).length > 1;
+      var d = el("details"); d.appendChild(el("summary", "", "Placements (" + rows.length + ")"));
+      var t = el("table"), head = el("tr");
+      (multi ? ["Set"] : []).concat(["Planet", "Sign", "House", "Deg", "Nakshatra"]).forEach(function (h) {
+        head.appendChild(el("th", (h === "House" || h === "Deg") ? "num" : "", h));
+      });
+      t.appendChild(head);
+      rows.forEach(function (r) {
+        var tr = el("tr");
+        if (multi) { tr.appendChild(el("td", "sub", r.set)); }
+        tr.appendChild(el("td", "", r.planet + (r.retrograde ? " ℞" : "")));
+        tr.appendChild(el("td", "", r.sign));
+        tr.appendChild(el("td", "num", r.house));
+        tr.appendChild(el("td", "num", Number(r.degree).toFixed(2) + "°"));
+        tr.appendChild(el("td", "sub", r.nakshatra ? r.nakshatra + (r.pada ? " " + r.pada : "") : ""));
+        t.appendChild(tr);
+      });
+      d.appendChild(t); d.open = true; app.appendChild(d);
+    }
+    fit();
+  }
+  function show(view) {
+    if (!view || !view.charts) { return; }
+    state.view = view; state.i = 0; render();
+  }
+
+  // ---- host bridge: MCP Apps messages first, ChatGPT's window.openai alongside
+  var seq = 0, pending = {};
+  function post(msg) { try { window.parent.postMessage(msg, "*"); } catch (e) { /* no host */ } }
+  function request(method, params) {
+    return new Promise(function (resolve, reject) {
+      var id = ++seq; pending[id] = { resolve: resolve, reject: reject };
+      post({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    });
+  }
+  function notify(method, params) { post({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function theme(ctx) {
+    var t = ctx && (ctx.theme || (ctx.styles && ctx.styles.theme));
+    if (t === "dark" || t === "light") { document.documentElement.setAttribute("data-theme", t); }
+  }
+  function fit() {
+    var h = Math.ceil(document.documentElement.scrollHeight);
+    notify("ui/notifications/size-changed", { width: Math.ceil(document.documentElement.scrollWidth), height: h });
+    if (window.openai && typeof window.openai.notifyIntrinsicHeight === "function") { try { window.openai.notifyIntrinsicHeight(h); } catch (e) { /* ignore */ } }
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) { return; }            // only the host frame may talk to the card
+    var m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") { return; }
+    if (m.id !== undefined && !m.method) {
+      var p = pending[m.id]; if (p) { delete pending[m.id]; if (m.error) { p.reject(m.error); } else { p.resolve(m.result); } }
+      return;
+    }
+    if (m.method === "ui/notifications/tool-result") {
+      var sc = m.params && m.params.structuredContent;
+      if (sc && sc.charts) { show(sc); }
+      else {
+        var t = (m.params && m.params.content || []).map(function (x) { return x && x.text ? x.text : ""; }).join(" ").trim();
+        app.textContent = ""; app.appendChild(el("p", "note", t || "No chart was received.")); fit();
+      }
+    }
+    else if (m.method === "ui/notifications/host-context-changed") { theme(m.params); }
+    else if (m.method === "ui/resource-teardown" || m.method === "ping") { if (m.id !== undefined) { post({ jsonrpc: "2.0", id: m.id, result: {} }); } }
+  });
+  function fromOpenAI() {
+    var o = window.openai;
+    if (o && o.toolOutput && o.toolOutput.charts) { show(o.toolOutput); }
+    if (o && o.theme) { theme({ theme: o.theme }); }
+  }
+  window.addEventListener("openai:set_globals", fromOpenAI);
+  if (typeof ResizeObserver === "function") { new ResizeObserver(fit).observe(document.body); }
+  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "vedic-chart-card", version: "1.0.0" }, appCapabilities: {} })
+    .then(function (r) { theme(r && r.hostContext); notify("ui/notifications/initialized"); })
+    .catch(function () { /* host without the bridge: window.openai (if any) still works */ });
+  fromOpenAI();
+})();
+</script>
+</body>
+</html>

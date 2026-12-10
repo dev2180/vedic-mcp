@@ -21,7 +21,7 @@ SKIP = {"apply_video", "report_issue", "save_profile", "forget_me", "my_updates"
 RESPONSE_LIMIT = 20_000  # characters, about 5,000 tokens
 EXCEPTIONS = {"transit_animation_html": 40_000,  # a whole self-contained HTML page
               "transit_animation_data": 30_000}  # raw frames the model can render itself
-TOOL_LIST_LIMIT = 58_000   # characters of titles + descriptions + parameter schemas for all tools
+TOOL_LIST_LIMIT = 60_000   # characters of titles + descriptions + parameter schemas for all tools (raised from 58,000 for show_chart)
 PER_TOOL_LIMIT = 3_000
 PNG_LIMIT = 150_000  # bytes at the default width
 

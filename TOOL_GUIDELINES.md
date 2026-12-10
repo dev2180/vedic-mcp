@@ -63,3 +63,18 @@ for: titles and read-only/destructive hints on every tool, tool-list size, descr
 to a real birth date. Run it before any push that changes tools or pages. After a deploy, run it from a machine that can
 open the Space: `python scripts/directory_check.py --url https://dev2180-vedic-mcp-space.hf.space`. It also prints the
 steps only a person can do (paid plan, logo rights, submission, custom domain).
+
+## Chart card (show_chart)
+
+`show_chart` draws a chart as a card inside the chat. ChatGPT does not display image results from MCP tools, so a picture
+(`render_chart_image`) never appears there; a card does.
+
+- The tool is linked to a page through `_meta.ui.resourceUri` (and ChatGPT's alias `openai/outputTemplate`). The page is
+  `vedic_mcp/chart_card.html`, served as `text/html;profile=mcp-app` from `resources/read` (`vedic_mcp/widget.py`).
+- A call returns text for the model (placements, plus a note that the chart is already drawn) and the drawing and table as
+  `structuredContent` for the page. A failed call is an ordinary tool error.
+- The page makes no outside requests. It cleans the SVG against an allow-list before showing it. Changing the page means
+  bumping `CHART_URI` (hosts cache pages by address) and, in ChatGPT, refreshing the connector.
+- `tests/test_widget.py` covers the payload, the MCP wire format and the page in headless Chrome (host messages,
+  `window.openai`, a hostile drawing). It skips the browser part if Chrome or Playwright is missing.
+- Keep `render_chart_image` for clients that do show images; use `render_chart` when the model needs the raw SVG.
