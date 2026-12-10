@@ -1,0 +1,248 @@
+{
+ "D1": {
+  "lagna": "Capricorn",
+  "planets": {
+   "Jupiter": [
+    "Aries",
+    4
+   ],
+   "Ketu": [
+    "Capricorn",
+    1
+   ],
+   "Mars": [
+    "Taurus",
+    5
+   ],
+   "Mercury": [
+    "Aries",
+    4
+   ],
+   "Moon": [
+    "Cancer",
+    7
+   ],
+   "Rahu": [
+    "Cancer",
+    7
+   ],
+   "Saturn": [
+    "Aries",
+    4
+   ],
+   "Sun": [
+    "Aries",
+    4
+   ],
+   "Venus": [
+    "Aries",
+    4
+   ]
+  }
+ },
+ "D10": {
+  "lagna": "Capricorn",
+  "planets": {
+   "Jupiter": [
+    "Sagittarius",
+    12
+   ],
+   "Ketu": [
+    "Libra",
+    10
+   ],
+   "Mars": [
+    "Aries",
+    4
+   ],
+   "Mercury": [
+    "Sagittarius",
+    12
+   ],
+   "Moon": [
+    "Cancer",
+    7
+   ],
+   "Rahu": [
+    "Aries",
+    4
+   ],
+   "Saturn": [
+    "Sagittarius",
+    12
+   ],
+   "Sun": [
+    "Sagittarius",
+    12
+   ],
+   "Venus": [
+    "Virgo",
+    9
+   ]
+  }
+ },
+ "D9": {
+  "lagna": "Taurus",
+  "planets": {
+   "Jupiter": [
+    "Scorpio",
+    7
+   ],
+   "Ketu": [
+    "Aquarius",
+    10
+   ],
+   "Mars": [
+    "Aries",
+    12
+   ],
+   "Mercury": [
+    "Scorpio",
+    7
+   ],
+   "Moon": [
+    "Libra",
+    6
+   ],
+   "Rahu": [
+    "Leo",
+    4
+   ],
+   "Saturn": [
+    "Scorpio",
+    7
+   ],
+   "Sun": [
+    "Scorpio",
+    7
+   ],
+   "Venus": [
+    "Virgo",
+    5
+   ]
+  }
+ },
+ "dasha_dates": {
+  "mahadasha": [
+   "2023-12-17",
+   "2030-12-16"
+  ]
+ },
+ "dasha_now": {
+  "antardasha": "Rahu",
+  "mahadasha": "Ketu",
+  "pratyantar": "Rahu"
+ },
+ "lagna": {
+  "nakshatra": "Shravana",
+  "pada": 2,
+  "sign": "Capricorn"
+ },
+ "lagna_degree": 13.73,
+ "mahadasha_order": [
+  "Saturn",
+  "Mercury",
+  "Ketu",
+  "Venus",
+  "Sun",
+  "Moon",
+  "Mars",
+  "Rahu",
+  "Jupiter",
+  "Saturn"
+ ],
+ "mahadasha_starts": [
+  "1987-12-17",
+  "2006-12-16",
+  "2023-12-17",
+  "2030-12-16",
+  "2050-12-16",
+  "2056-12-16",
+  "2066-12-16",
+  "2073-12-16",
+  "2091-12-17",
+  "2107-12-18"
+ ],
+ "natal": {
+  "Jupiter": [
+   "Aries",
+   4,
+   "Bharani",
+   4,
+   24.4
+  ],
+  "Ketu": [
+   "Capricorn",
+   1,
+   "Uttara Ashadha",
+   3,
+   4.34
+  ],
+  "Mars": [
+   "Taurus",
+   5,
+   "Rohini",
+   1,
+   10.33
+  ],
+  "Mercury": [
+   "Aries",
+   4,
+   "Bharani",
+   4,
+   26.35
+  ],
+  "Moon": [
+   "Cancer",
+   7,
+   "Pushya",
+   3,
+   12.03
+  ],
+  "Rahu": [
+   "Cancer",
+   7,
+   "Pushya",
+   1,
+   4.34
+  ],
+  "Saturn": [
+   "Aries",
+   4,
+   "Bharani",
+   4,
+   26.45
+  ],
+  "Sun": [
+   "Aries",
+   4,
+   "Bharani",
+   4,
+   25.59
+  ],
+  "Venus": [
+   "Aries",
+   4,
+   "Bharani",
+   2,
+   16.82
+  ]
+ },
+ "render": {
+  "north": {
+   "D1": "Capricorn",
+   "D10": "Capricorn",
+   "D9": "Taurus"
+  },
+  "south": {
+   "D1": "Capricorn",
+   "D10": "Capricorn",
+   "D9": "Taurus"
+  },
+  "wheel": {
+   "D1": "Capricorn",
+   "D10": "Capricorn",
+   "D9": "Taurus"
+  }
+ }
+}
