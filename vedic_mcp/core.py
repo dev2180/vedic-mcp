@@ -70,7 +70,7 @@ def envelope(fn):
 def _parse_dt(value: str) -> datetime:
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if dt.tzinfo is None:
-        raise ValueError("datetime needs a UTC offset, e.g. 2004-03-22T20:50:00+05:30")
+        raise ValueError("datetime needs a UTC offset, e.g. 2000-01-01T06:30:00+05:30")
     return dt.astimezone(timezone.utc)
 
 
@@ -167,7 +167,7 @@ def health() -> dict:
 def planet_positions(datetime_iso: str, latitude: float, longitude: float) -> dict:
     """Sidereal (Lahiri, mean node, whole-sign) positions for a moment and place.
 
-    datetime_iso must include a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+    datetime_iso must include a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
     Returns lagna, nine grahas (sign, degree, nakshatra, pada, retrograde, house).
     """
     dt = _parse_dt(datetime_iso)

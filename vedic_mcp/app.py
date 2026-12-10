@@ -80,9 +80,9 @@ with gr.Blocks(title="Vedic MCP", **_BLOCKS_KW) as demo:
             gr.Markdown("## Vedic chart\nDiamond by default; switch style, divisional chart and layers below. "
                         "Natal planets are plain text, transit planets are bold.")
             with gr.Row():
-                natal = gr.Textbox(label="Birth (with UTC offset)", value="2004-03-22T20:50:00+05:30")
-                lat = gr.Number(label="Latitude", value=28.9845)
-                lon = gr.Number(label="Longitude", value=77.7064)
+                natal = gr.Textbox(label="Birth (with UTC offset)", value="2000-01-01T06:30:00+05:30")
+                lat = gr.Number(label="Latitude", value=28.6139)
+                lon = gr.Number(label="Longitude", value=77.2090)
             when = gr.Textbox(label="Transit date (YYYY-MM-DD)", value="")
             with gr.Row(elem_id="steprow"):
                 buttons = [(gr.Button(lbl, size="sm", min_width=48), d) for lbl, d in

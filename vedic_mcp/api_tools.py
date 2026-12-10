@@ -10,8 +10,10 @@ import gradio as gr
 
 from vedic_mcp import core
 
-DEFAULTS = {"activity": "general", "topic": "general", "tz_offset": "+05:30", "planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25", "datetime_iso": "2004-03-22T20:50:00+05:30", "natal_datetime_iso": "2004-03-22T20:50:00+05:30",
-            "latitude": 28.9845, "natal_latitude": 28.9845, "longitude": 77.7064, "natal_longitude": 77.7064}
+# Form/schema defaults. Birth details are deliberately NOT defaulted: a call that leaves them out must use the signed-in
+# user's saved profile (or fail clearly), never someone's built-in chart.
+DEFAULTS = {"activity": "general", "topic": "general", "tz_offset": "+05:30", "planet": "Saturn", "charts": "D1,D9,D10", "depth": "antar", "sections": "", "year_convention": "julian_365.25"}
+EXAMPLE_BIRTH = "2000-01-01T06:30:00+05:30"  # made-up, for descriptions only
 
 
 def _j(result: dict) -> str:
@@ -32,7 +34,7 @@ def planet_positions(datetime_iso: str, latitude: float, longitude: float) -> st
     """Sidereal (Lahiri, mean node, whole-sign) positions for a moment and place.
 
     Args:
-        datetime_iso: Moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        datetime_iso: Moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         latitude: Latitude in decimal degrees (north positive).
         longitude: Longitude in decimal degrees (east positive).
     """
@@ -47,7 +49,7 @@ def transit_now(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal
     planets and natal houses, conjunctions, and the next sign ingress. Empty birth fields = saved profile.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset, e.g. "2004-03-22T20:50:00+05:30". Empty = saved profile.
+        natal_datetime_iso: Birth moment with UTC offset, e.g. "2000-01-01T06:30:00+05:30". Empty = saved profile.
         natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
         natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
         when_iso: Date YYYY-MM-DD or moment with offset; empty means now. Historical and future dates work.
@@ -67,7 +69,7 @@ def chart_data(natal_datetime_iso: str, natal_latitude: float, natal_longitude: 
     natal to natal), dignity, house lords/occupants, and the current Vimshottari dasha.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         when_iso: Optional transit date (YYYY-MM-DD) or moment with offset; empty means now.
@@ -87,7 +89,7 @@ def moon_forecast(natal_datetime_iso: str, natal_latitude: float, natal_longitud
     transits. Max 366 days per call; call again with a later start_date for more.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -106,7 +108,7 @@ def transit_events(natal_datetime_iso: str, natal_latitude: float, natal_longitu
     planets: Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu (Moon: use moon_forecast).
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -127,7 +129,7 @@ def transit_series(natal_datetime_iso: str, natal_latitude: float, natal_longitu
     Max 400 rows.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -146,7 +148,7 @@ def dasha_timeline(natal_datetime_iso: str, start_date: str = "", years: float =
     a future window, so dasha changes can be combined with transits.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
         years: Window length in years (up to 120).
     """
@@ -166,7 +168,7 @@ def outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitude: flo
     the Moon's sign stays for the next 30 days. Computed locally; do not search the web.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -185,7 +187,7 @@ def natal_combos(natal_datetime_iso: str, natal_latitude: float, natal_longitude
     produced it.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
     """
@@ -203,7 +205,7 @@ def dasha_outlook(natal_datetime_iso: str, natal_latitude: float, natal_longitud
     lord sits from the mahadasha lord.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -222,7 +224,7 @@ def transit_triggers(natal_datetime_iso: str, natal_latitude: float, natal_longi
     IST dates when Saturn, Jupiter, Rahu, Ketu or Mars conjoin each natal planet or the lagna.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         start_date: First day, YYYY-MM-DD (IST). Empty means today.
@@ -249,7 +251,7 @@ def apply_video(video_url: str, natal_datetime_iso: str, natal_latitude: float, 
 
     Args:
         video_url: YouTube link or 11-character video id.
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         transcript_text: Optional transcript you already have; skips the server-side fetch.
@@ -278,7 +280,7 @@ def save_profile(natal_datetime_iso: str, natal_latitude: float, natal_longitude
     signed-in connector, or with the private token from the Account tab.
 
     Args:
-        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2004-03-22T20:50:00+05:30".
+        natal_datetime_iso: Birth moment with a UTC offset, e.g. "2000-01-01T06:30:00+05:30".
         natal_latitude: Birth latitude in decimal degrees.
         natal_longitude: Birth longitude in decimal degrees.
         label: Optional short name for this profile.
@@ -651,7 +653,7 @@ def divisional_charts(natal_datetime_iso: str = "", natal_latitude: float = 0.0,
     empty to use your saved profile (signed-in connector). Conventions are returned, never silent.
 
     Args:
-        natal_datetime_iso: Birth moment with UTC offset, e.g. "2004-03-22T20:50:00+05:30". Empty = saved profile.
+        natal_datetime_iso: Birth moment with UTC offset, e.g. "2000-01-01T06:30:00+05:30". Empty = saved profile.
         natal_latitude: Birth latitude in decimal degrees (ignored when using the saved profile).
         natal_longitude: Birth longitude in decimal degrees (ignored when using the saved profile).
         charts: Which charts: names like "D1,D9,D10", "priority" (16 main vargas) or "all". Default D1,D9,D10.
