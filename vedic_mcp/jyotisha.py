@@ -176,6 +176,12 @@ def render_chart(natal_iso="", lat=0.0, lon=0.0, style="north", charts="D1", ref
             **chartkit.render(chart, iso, style, charts, reference, when_iso, layers, planets)}
 
 
+def bhavat_bhavam(house=0, chart_name="D1", natal_iso="", lat=0.0, lon=0.0, token="", request=None) -> dict:
+    from vedic_mcp import bhavat
+    chart, iso, la, lo, source = _chart(natal_iso, lat, lon, token, request)
+    return _wrap(iso, la, lo, source, bhavat.analyze(chart, int(house or 0), chart_name))
+
+
 # ------------------------------------------------------------------ Phase 1/2 tools
 from vedic_mcp import ashtakavarga as _av
 from vedic_mcp import p2 as _p2

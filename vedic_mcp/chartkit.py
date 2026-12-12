@@ -43,13 +43,53 @@ def _planets(text: str) -> list:
     return names
 
 
+HOUSE_SENSE = {1: "self, body", 2: "wealth, family, speech", 3: "courage, siblings, effort", 4: "home, mother, peace",
+               5: "children, learning, merit", 6: "work, enemies, debts, health", 7: "partners, marriage, trade",
+               8: "change, longevity, hidden", 9: "fortune, dharma, teachers", 10: "career, status, action",
+               11: "gains, networks", 12: "loss, retreat, foreign, moksha"}
+
+
+def parse_reference(reference: str) -> tuple[str, str, int]:
+    """Normalise a reference to (canonical, kind, n): lagna | moon | sun | <Planet> | house:N | bhavat:N.
+    bhavat:N is the Nth house counted from the Nth house (bhavat bhavam), i.e. house 2N-1 from the lagna."""
+    import re
+    r = (reference or "lagna").strip().lower().replace("_", " ")
+    if r in ("lagna", "moon", "sun"):
+        return r, r, 0
+    for name in ORDER:
+        if r == name.lower():
+            return name, "planet", 0
+    m = re.fullmatch(r"(?:(?:house|bhava|h)\s*:?\s*)?(\d{1,2})(?:st|nd|rd|th)?", r)
+    if m and 1 <= int(m.group(1)) <= 12:
+        return f"house:{int(m.group(1))}", "house", int(m.group(1))
+    m = re.fullmatch(r"bhavat(?: bhavam)?\s*:?\s*(\d{1,2})(?:st|nd|rd|th)?", r)
+    if m and 1 <= int(m.group(1)) <= 12:
+        return f"bhavat:{int(m.group(1))}", "bhavat", int(m.group(1))
+    raise ValueError("reference must be lagna, moon, sun, a planet name (e.g. Jupiter), house:N (house N becomes house 1, "
+                     "N = 1 to 12) or bhavat:N (the Nth house from the Nth house)")
+
+
+def reference_sign(kind: str, n: int, reference: str, lag_real: int, N: dict, sign) -> tuple[int, str]:
+    """Sign index that becomes house 1, and a label for the subtitle."""
+    if kind == "lagna":
+        return lag_real, "Lagna"
+    if kind == "moon":
+        return sign(N["Moon"]["longitude"]), "Chandra lagna"
+    if kind == "sun":
+        return sign(N["Sun"]["longitude"]), "Surya lagna"
+    if kind == "planet":
+        return sign(N[reference]["longitude"]), f"{reference} lagna"
+    if kind == "house":
+        return (lag_real + n - 1) % 12, f"House {n} as lagna"
+    return (lag_real + 2 * n - 2) % 12, f"Bhavat bhavam of house {n} (house {(2 * n - 2) % 12 + 1})"
+
+
 def render(chart: dict, birth_iso: str, style: str = "north", charts: str = "D1", reference: str = "lagna",
            when_iso: str = "", layers: str = "natal,transit,retro", planets: str = "",
            line_sets: tuple = ("natal", "transit")) -> dict:
     if style not in layouts.STYLES:
         raise ValueError(f"style must be one of {', '.join(layouts.STYLES)}")
-    if reference not in ("lagna", "moon", "sun"):
-        raise ValueError("reference must be lagna, moon or sun")
+    reference, ref_kind, ref_n = parse_reference(reference)
     L, names = _layers(layers), _planets(planets)
     nums = dv.parse_charts(charts or "D1")[:MAX_CHARTS]
     chartcheck.check_input(chart)  # refuse to draw from broken numbers
@@ -70,7 +110,7 @@ def render(chart: dict, birth_iso: str, style: str = "north", charts: str = "D1"
         def sign(lon):
             return dv.amsa(lon, n_v)["sign_index"]
         lag_real = sign(chart["lagna"]["longitude"])
-        base = {"lagna": lag_real, "moon": sign(N["Moon"]["longitude"]), "sun": sign(N["Sun"]["longitude"])}[reference]
+        base, ref = reference_sign(ref_kind, ref_n, reference, lag_real, N, sign)
         rows, items = [], {}
 
         def add(who, p, lon, retro):
@@ -100,7 +140,6 @@ def render(chart: dict, birth_iso: str, style: str = "north", charts: str = "D1"
                         lines.append({"from": r["sign_index"], "to": t, "c": COLORS[r["planet"]], "planet": r["planet"],
                                       "set": r["set"], "aspect": k})
         title = f"{n_v and ('D' + str(n_v))} {dv.NAMES[n_v]}"
-        ref = {"lagna": "Lagna", "moon": "Chandra lagna", "sun": "Surya lagna"}[reference]
         sub = f"{ref} {layouts.SIGNS[base]}" + (f" · transits {when_txt}" if show_transit else "")
         svg = layouts.svg(style, base, items, title=title, subtitle=sub, lines=lines)
         chartcheck.verify(style, base, n_v, rows, svg)  # mapping, cells and the finished drawing; raises if anything disagrees
@@ -124,5 +163,8 @@ def guide() -> dict:
             "layers": {"natal": "birth planets", "transit": "planets at a chosen moment (bold)", "retro": "mark retrograde with a small R",
                        "degrees": "degree within sign (D1 only)", "nakshatra": "nakshatra (3 letters) and pada",
                        "lines": "drishti lines from each shown planet to the signs it aspects; off by default"},
-            "references": {"lagna": "normal chart", "moon": "Chandra lagna (Moon's sign as house 1)", "sun": "Surya lagna"},
+            "references": {"lagna": "normal chart", "moon": "Chandra lagna (Moon's sign as house 1)", "sun": "Surya lagna",
+                           "<Planet>": "that planet's sign as house 1, e.g. Jupiter",
+                           "house:N": "house N becomes house 1 (e.g. house:7 to read everything from the 7th)",
+                           "bhavat:N": "bhavat bhavam: the Nth house from the Nth house (house 2N-1 from lagna) becomes house 1"},
             "styles_not_included": "East Indian / Bengali: its cell arrangement differs between traditions, so it is not guessed."}

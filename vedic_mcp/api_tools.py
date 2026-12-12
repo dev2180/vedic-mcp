@@ -906,7 +906,7 @@ def render_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
                  layers: str = "natal,transit,retro", planets: str = "", token: str = "",
                  request: gr.Request = None) -> str:
     """Clean, readable charts as SVG plus the same placements as data. Any style (north diamond, south grid, wheel), any
-    divisional chart (D1 ... D60, or "all"), lagna / Moon / Sun as the reference, natal and/or transit planets. Aspect lines are
+    divisional chart (D1 ... D60, or "all"), lagna / Moon / Sun / any planet / any house / bhavat bhavam as the reference, natal and/or transit planets. Aspect lines are
     a layer that is OFF unless you ask for it. Show the `svg` directly (artifact or image), or draw your own from `placements`.
 
     Args:
@@ -915,7 +915,7 @@ def render_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nata
         natal_longitude: Birth longitude, decimal degrees.
         style: north (diamond, default), south or wheel.
         charts: Divisional charts, e.g. "D1", "D1,D9,D10" or "all" (up to 19).
-        reference: lagna (default), moon (Chandra lagna) or sun (Surya lagna).
+        reference: lagna (default), moon, sun, a planet (e.g. Jupiter), house:N (house N as house 1) or bhavat:N (Nth from the Nth).
         when_iso: Transit moment, date or full ISO; empty = now. Only used when the transit layer is on.
         layers: Comma list of natal, transit, retro, degrees, nakshatra, lines. Default "natal,transit,retro".
         planets: Limit to these planets, e.g. "Saturn,Jupiter"; this also limits the aspect lines. Empty = all nine.
@@ -941,7 +941,7 @@ def render_chart_image(natal_datetime_iso: str = "", natal_latitude: float = 0.0
         natal_longitude: Birth longitude, decimal degrees.
         chart: ONE divisional chart, e.g. "D1" (default), "D9" or "D10".
         style: north (diamond, default), south or wheel.
-        reference: lagna (default), moon (Chandra lagna) or sun (Surya lagna).
+        reference: lagna (default), moon, sun, a planet (e.g. Jupiter), house:N (house N as house 1) or bhavat:N (Nth from the Nth).
         when_iso: Transit moment, date or full ISO; empty = now. Only used when the transit layer is on.
         layers: Comma list of natal, transit, retro, degrees, nakshatra, lines. Default "natal,transit,retro".
         planets: Limit to these planets, e.g. "Saturn,Jupiter". Empty = all nine.
@@ -967,6 +967,24 @@ def render_chart_image(natal_datetime_iso: str = "", natal_latitude: float = 0.0
 render_chart_image.image_output = True  # the form and MCP show this tool's result as an image, not JSON
 
 
+def bhavat_bhavam(house: int = 0, chart: str = "D1", natal_datetime_iso: str = "", natal_latitude: float = 0.0,
+                  natal_longitude: float = 0.0, token: str = "", request: gr.Request = None) -> str:
+    """Bhavat bhavam, the house from the house: for house N, the Nth house counted from it (house 2N-1 from lagna), with its sign, lord, where that lord sits and the occupants. To draw a chart from any house, planet or bhavat bhavam use the `reference` of show_chart.
+
+    Args:
+        house: House 1 to 12, or 0 for all twelve (default).
+        chart: One chart, D1 (default), D9, D10 and so on.
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import jyotisha
+        return jyotisha.bhavat_bhavam(house, chart, natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    return _run(go)
+
+
 def show_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                charts: str = "D1", style: str = "north", reference: str = "lagna", when_iso: str = "",
                layers: str = "natal,transit,retro", planets: str = "", token: str = "",
@@ -979,7 +997,7 @@ def show_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_
         natal_longitude: Birth longitude, decimal degrees.
         charts: Up to 4 divisional charts, e.g. "D1" or "D1,D9,D10".
         style: north (diamond, default), south or wheel.
-        reference: lagna (default), moon or sun.
+        reference: lagna (default), moon, sun, a planet, house:N or bhavat:N (Nth from the Nth).
         when_iso: Transit moment, date or full ISO; empty = now.
         layers: Comma list of natal, transit, retro, degrees, nakshatra, lines.
         planets: Limit to these planets, e.g. "Saturn,Jupiter". Empty = all nine.
@@ -1093,7 +1111,7 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          transit_aspects, transit_dasha, saturn_cycles, eclipse_analysis,
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
-         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, show_chart,
+         save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, bhavat_bhavam, show_chart,
          show_transits, show_dasha, show_today, show_strength]
 
 
