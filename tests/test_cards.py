@@ -21,7 +21,12 @@ CALLS = {
     "show_dasha": dict(**BIRTH, when_iso="2026-12-10T12:00:00+05:30"),
     "show_today": dict(**BIRTH, when_iso="2026-12-10T12:00:00+05:30", latitude=28.61, longitude=77.21, place="New Delhi"),
     "show_strength": dict(**BIRTH),
+    "show_scene": dict(**BIRTH, theme="neon", script=json.dumps([
+        {"do": "chart", "caption": "Birth chart", "highlight": ["Jupiter"], "zoom": ["Jupiter"]},
+        {"do": "rotate", "refs": ["house:7", "bhavat:7"], "transition": "flip"},
+        {"do": "compare", "charts": "D1,D9", "transition": "slide"}])),
 }
+HEAVY_TOOLS = ("show_transits", "show_scene")
 
 
 def _out(tool):
@@ -37,7 +42,7 @@ def test_payload_shape(tool):
     assert d["view"]["kind"] == kind and "already" in d["summary"] and "<svg" not in d["summary"]
     assert len(json.dumps(d["view"])) < 8000, "the view goes to the model: keep it small"
     assert len(d["summary"]) < 3500
-    assert (tool == "show_transits") == ("heavy" in d)
+    assert (tool in HEAVY_TOOLS) == ("heavy" in d)
 
 
 def test_transit_bulk_data_stays_out_of_the_models_text():
@@ -115,7 +120,7 @@ def test_over_a_real_mcp_client():
         kind = widget.CARDS[tool][1]
         assert not r.isError and len(r.content) == 1 and r.structuredContent["kind"] == kind, (tool, r.content[0].text[:300])
         assert r.meta["ui"]["resourceUri"] == widget.CARDS[tool][0]
-        assert ("vedic/heavy" in r.meta) == (tool == "show_transits")
+        assert ("vedic/heavy" in r.meta) == (tool in HEAVY_TOOLS)
 
 
 # --------------------------------------------------------------------------- pages in a browser
@@ -133,6 +138,7 @@ CHECKS = {   # what must be on the page after the host pushes the tool result
     "show_dasha": "document.querySelectorAll('.bar .seg').length >= 8 && document.body.innerText.toLowerCase().includes('moon-rahu')",
     "show_today": "document.querySelectorAll('.hs').length === 12 && document.body.innerText.toLowerCase().includes('rahu kaala')",
     "show_strength": "document.querySelectorAll('.col').length === 12 && document.querySelectorAll('.row .fill').length === 7",
+    "show_scene": "document.querySelectorAll('.stage .layer svg').length >= 1 && document.querySelectorAll('.ctl button').length === 3 && document.querySelector('.count').textContent === '1 / 5'",
 }
 
 

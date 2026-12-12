@@ -65,6 +65,7 @@ TABLE: dict[str, tuple] = {
     "show_dasha": ("Show the dasha timeline in the chat", _R),
     "show_today": ("Show today's panchanga and planets in the chat", _R),
     "show_strength": ("Show planet strength in the chat", _R),
+    "show_scene": ("Play a scripted chart sequence", _R),
 }
 
 # name -> (when to use it / what to use instead, example call). Birth details are left out of the examples: leave them
@@ -121,6 +122,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "show_transits": ("The user wants to WATCH transits move (a window of days to years): plays an animated chart card in the chat. For a plain list of transit facts use transit_now.", 'show_transits(start_date="2026-12-10", end_date="2027-03-10")'),
     "show_dasha": ("The user wants to SEE their dasha periods: timeline card with today marked. For exact dates in data form use vimshottari_dasha.", "show_dasha()"),
     "show_today": ("'How is today?': card with panchanga and the planets against the birth chart. Pass the user's current latitude/longitude.", 'show_today(latitude=28.61, longitude=77.21, place="New Delhi")'),
+    "show_scene": ("User wants a directed show: rotate, compare, sweep, dasha steps, highlights. You write the JSON script.", 'show_scene(script="[{\\"do\\":\\"chart\\"}]")'),
     "show_strength": ("The user wants to SEE planet strength: bars for shadbala and ashtakavarga. For the full numbers use shadbala or ashtakavarga.", "show_strength()"),
     "render_chart": ("Finished chart as SVG (north, south or wheel) with logic-checked placements. Show the svg as returned; do not redraw.", 'render_chart(style="north", charts="D10")'),
 }

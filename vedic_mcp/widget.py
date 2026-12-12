@@ -36,6 +36,8 @@ CARDS: dict[str, tuple[str, str, str, str, str]] = {
                    "Today's panchanga and where the planets are against the birth chart."),
     "show_strength": ("ui://vedic/strength-card-v1.html", "strength-card", "Measuring planetary strength",
                       "Strength chart ready", "Planet strength (shadbala) and ashtakavarga points as bars."),
+    "show_scene": ("ui://vedic/scene-card-v1.html", "scene-card", "Drawing the scene", "Scene ready",
+                   "A scripted sequence of charts that plays with captions, highlights and transitions."),
 }
 
 

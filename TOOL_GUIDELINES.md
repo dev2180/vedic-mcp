@@ -87,3 +87,15 @@ Four more card tools follow the same pattern (`vedic_mcp/cards.py` builds the da
 ashtakavarga bars). To add one: write the page (`<!--BASE-->` and `<!--BRIDGE-->` are filled in), a `*_payload` builder, the
 tool with `_mcp_meta = widget.tool_meta(name)`, an entry in `widget.CARDS`, `toolmeta.TABLE`/`GUIDE`, and a line in
 `tests/test_cards.py`. The `view` the model sees must stay small (tests enforce it).
+
+### Scenes (show_scene) and chart rotation
+
+`show_scene` lets the AI direct a sequence: it writes a JSON script, `vedic_mcp/scenes.py` expands it into frames (every frame is a
+chart drawn and checked by `chartkit.render`), and `scene_card.html` plays them with transitions, zoom, captions and controls.
+Steps: `chart`, `rotate` (refs), `compare` (charts), `sweep` (from/to), `dasha` (maha/antar), `reveal`, `pause`. Any step takes
+`caption`, `seconds`, `transition` (fade, slide, flip, zoom, none), `highlight` and `zoom` (planet, `transit:Planet`, `house:N`,
+`sign:Name`). Options: `theme` (midnight, parchment, mono, neon), `colors`, `style`, `speed`. Limits: 24 frames, 20 steps, 12,000
+characters. The SVGs travel page-only (`vedic/heavy`); the model sees a short summary.
+
+`reference` on every chart tool accepts `lagna`, `moon`, `sun`, a planet, `house:N` or `bhavat:N` (see `chartkit.parse_reference`);
+`bhavat_bhavam` gives the sign, lord and occupants for each house and the house it points to.

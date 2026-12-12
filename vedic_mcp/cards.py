@@ -13,7 +13,8 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 _cache: dict[str, str] = {}
 
 FILES = {"ui://vedic/dasha-card-v1.html": "dasha_card.html", "ui://vedic/today-card-v1.html": "today_card.html",
-         "ui://vedic/strength-card-v1.html": "strength_card.html"}
+         "ui://vedic/strength-card-v1.html": "strength_card.html",
+         "ui://vedic/scene-card-v1.html": "scene_card.html"}
 TRANSIT_URI = "ui://vedic/transit-card-v1.html"
 
 
@@ -167,3 +168,22 @@ def _name(x) -> str:
     if isinstance(x, list):
         return ", ".join(_name(i) for i in x)
     return str(x)
+
+
+def scene_payload(natal_datetime_iso="", natal_latitude=0.0, natal_longitude=0.0, script="", style="north", theme="midnight",
+                  colors="", speed=1.0, token="", request=None) -> dict:
+    from vedic_mcp import account, engine, scenes
+    iso, la, lo, _src = account.resolve_birth(natal_datetime_iso, natal_latitude, natal_longitude, token, request)
+    frames = scenes.build(engine.natal(iso, la, lo), iso, script, style, theme, colors)
+    try:
+        sp = min(4.0, max(0.25, float(speed or 1.0)))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("speed must be a number such as 1 or 1.5") from exc
+    meta = [{k: f[k] for k in ("label", "caption", "seconds", "transition", "zoom")} for f in frames]
+    view = {"kind": "scene-card", "theme": theme, "speed": sp, "frames": meta}
+    text = (f"A {len(frames)}-frame chart sequence ({theme} theme, {style} style) is already playing for the user as a card in "
+            "this chat, with play/pause, step, scrubber and speed controls. Frames: "
+            + "; ".join(f"{i + 1}. {f['label']}" + (f" - {f['caption']}" if f["caption"] and f["caption"] != f["label"] else "")
+                        for i, f in enumerate(frames))
+            + ". Do not redraw it or describe the controls; interpret what the frames show.")
+    return {"summary": text, "view": view, "heavy": {"svgs": [f["svg"] for f in frames]}}

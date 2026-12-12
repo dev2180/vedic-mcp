@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chart scene</title>
+<!--BASE-->
+<style>
+  .stage { position: relative; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 412 / 450; perspective: 900px; cursor: pointer; border-radius: 14px; overflow: hidden; }
+  .layer { position: absolute; inset: 0; will-change: transform, opacity; }
+  .layer svg { display: block; width: 100%; height: 100%; }
+  .label { margin: 10px 2px 0; color: var(--muted); font-size: 14px; letter-spacing: .03em; }
+  .cap { margin: 4px 2px 0; font-size: 17px; font-weight: 600; min-height: 26px; }
+  .ctl { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .ctl button, .ctl select { font: inherit; font-size: 16px; min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid var(--line); background: var(--chip); color: var(--ink); border-radius: 10px; cursor: pointer; }
+  .ctl button.main { background: var(--onbg); color: var(--on); font-weight: 700; min-width: 84px; }
+  .ctl button:focus-visible, .ctl select:focus-visible, .stage:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  .scrub { width: 100%; min-height: 32px; margin: 4px 0; accent-color: var(--on); }
+  .count { color: var(--muted); font-size: 14px; margin-left: auto; font-variant-numeric: tabular-nums; }
+</style></head>
+<body><div id="app" aria-live="polite"><p class="note">Drawing the scene…</p></div>
+<!--BRIDGE-->
+<script>
+(function () {
+  "use strict";
+  var B = window.VedicBridge, el = B.el, app = document.getElementById("app");
+  var S = { view: null, svgs: [], i: -1, playing: false, speed: 1, timer: null, nodes: {} };
+  var FULL = [-6, -44, 412, 450];
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var ALLOWED = { svg: 1, g: 1, path: 1, rect: 1, circle: 1, ellipse: 1, line: 1, polyline: 1, polygon: 1, text: 1, tspan: 1, title: 1, desc: 1 };
+  function stripAttrs(n) {
+    Array.prototype.slice.call(n.attributes).forEach(function (a) {
+      var k = a.name.toLowerCase(), v = String(a.value);
+      if (k.indexOf("on") === 0 || k === "href" || k === "xlink:href" || k === "style" || /javascript:|expression\(|url\(/i.test(v)) { n.removeAttribute(a.name); }
+    });
+  }
+  function cleanSvg(markup) {
+    var doc = new DOMParser().parseFromString(String(markup), "image/svg+xml"), root = doc.documentElement;
+    if (!root || root.localName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) { return null; }
+    (function walk(node) {
+      Array.prototype.slice.call(node.children).forEach(function (c) {
+        if (!ALLOWED[c.localName.toLowerCase()]) { c.parentNode.removeChild(c); return; }
+        stripAttrs(c); walk(c);
+      });
+    })(root);
+    stripAttrs(root);
+    root.removeAttribute("width"); root.removeAttribute("height");
+    root.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    return document.importNode(root, true);
+  }
+
+  function build() {
+    app.textContent = "";
+    var n = S.nodes = {};
+    n.stage = el("div", "stage"); n.stage.tabIndex = 0; n.stage.setAttribute("role", "button");
+    n.stage.setAttribute("aria-label", "Chart scene. Press to play or pause.");
+    n.label = el("div", "label"); n.cap = el("div", "cap");
+    n.scrub = el("input", "scrub"); n.scrub.type = "range"; n.scrub.min = 0; n.scrub.max = S.svgs.length - 1; n.scrub.value = 0;
+    n.scrub.setAttribute("aria-label", "Frame");
+    var ctl = el("div", "ctl");
+    n.prev = el("button", "", "◀"); n.prev.type = "button"; n.prev.setAttribute("aria-label", "Previous frame");
+    n.play = el("button", "main", "Pause"); n.play.type = "button";
+    n.next = el("button", "", "▶"); n.next.type = "button"; n.next.setAttribute("aria-label", "Next frame");
+    n.speed = el("select"); n.speed.setAttribute("aria-label", "Speed");
+    [0.5, 1, 1.5, 2, 3].forEach(function (s) { var o = el("option", "", s + "x"); o.value = s; if (s === S.speed) { o.selected = true; } n.speed.appendChild(o); });
+    n.count = el("span", "count");
+    [n.prev, n.play, n.next, n.speed, n.count].forEach(function (x) { ctl.appendChild(x); });
+    [n.stage, n.label, n.cap, n.scrub, ctl].forEach(function (x) { app.appendChild(x); });
+    n.stage.addEventListener("click", toggle);
+    n.stage.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } else if (e.key === "ArrowRight") { go(S.i + 1, true); } else if (e.key === "ArrowLeft") { go(S.i - 1, true); } });
+    n.play.addEventListener("click", toggle);
+    n.prev.addEventListener("click", function () { pause(); go(S.i - 1, true); });
+    n.next.addEventListener("click", function () { pause(); go(S.i + 1, true); });
+    n.scrub.addEventListener("input", function () { pause(); go(parseInt(n.scrub.value, 10), true); });
+    n.speed.addEventListener("change", function () { S.speed = parseFloat(n.speed.value) || 1; if (S.playing) { schedule(); } });
+  }
+
+  function enterKeyframes(kind) {
+    if (kind === "slide") { return [{ opacity: 0, transform: "translateX(48px)" }, { opacity: 1, transform: "none" }]; }
+    if (kind === "flip") { return [{ opacity: 0, transform: "rotateY(90deg)" }, { opacity: 1, transform: "none" }]; }
+    if (kind === "zoom") { return [{ opacity: 0, transform: "scale(.82)" }, { opacity: 1, transform: "none" }]; }
+    return [{ opacity: 0 }, { opacity: 1 }];
+  }
+  function leaveKeyframes(kind) {
+    if (kind === "slide") { return [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-48px)" }]; }
+    if (kind === "zoom") { return [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(1.15)" }]; }
+    return [{ opacity: 1 }, { opacity: 0 }];
+  }
+  function tween(svg, to) {
+    if (calm) { svg.setAttribute("viewBox", to.join(" ")); return; }
+    var from = (svg.getAttribute("viewBox") || FULL.join(" ")).split(" ").map(Number), t0 = null, dur = 700;
+    function step(t) {
+      if (t0 === null) { t0 = t; }
+      var k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      svg.setAttribute("viewBox", from.map(function (a, j) { return (a + (to[j] - a) * e).toFixed(2); }).join(" "));
+      if (k < 1) { requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function go(i, instant) {
+    var total = S.svgs.length;
+    if (total === 0) { return; }
+    i = Math.max(0, Math.min(total - 1, i));
+    if (i === S.i && !instant) { return; }
+    var f = S.view.frames[i] || {}, n = S.nodes, kind = instant && S.i >= 0 ? "fade" : (f.transition || "fade");
+    var svg = cleanSvg(S.svgs[i]);
+    if (!svg) { n.cap.textContent = "This frame could not be drawn."; return; }
+    var layer = el("div", "layer"); layer.appendChild(svg);
+    var old = n.stage.querySelector(".layer:last-child");
+    svg.setAttribute("viewBox", FULL.join(" "));
+    n.stage.appendChild(layer);
+    S.i = i;
+    if (!calm && kind !== "none") {
+      layer.animate(enterKeyframes(kind), { duration: 520, easing: "ease-out", fill: "backwards" });
+      if (old) {
+        var a = old.animate(leaveKeyframes(kind), { duration: 520, easing: "ease-in", fill: "forwards" });
+        a.onfinish = function () { if (old.parentNode) { old.parentNode.removeChild(old); } };
+      }
+    } else if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    Array.prototype.slice.call(n.stage.querySelectorAll(".layer")).slice(0, -2).forEach(function (x) { x.parentNode.removeChild(x); });
+    if (f.zoom && f.zoom.length === 4) { setTimeout(function () { tween(svg, f.zoom); }, 380); }
+    n.label.textContent = f.label || "";
+    n.cap.textContent = f.caption || "";
+    n.scrub.value = i; n.count.textContent = (i + 1) + " / " + total;
+    n.prev.disabled = i === 0; n.next.disabled = i === total - 1;
+    B.fit();
+  }
+
+  function schedule() {
+    clearTimeout(S.timer);
+    var f = S.view.frames[S.i] || {};
+    S.timer = setTimeout(function () {
+      if (S.i >= S.svgs.length - 1) { pause(); return; }
+      go(S.i + 1); schedule();
+    }, Math.max(300, (f.seconds || 3) * 1000 / (S.speed * (S.view.speed || 1))));
+  }
+  function play() {
+    if (S.i >= S.svgs.length - 1) { go(0, true); }
+    S.playing = true; S.nodes.play.textContent = "Pause"; schedule();
+  }
+  function pause() { S.playing = false; clearTimeout(S.timer); if (S.nodes.play) { S.nodes.play.textContent = S.i >= S.svgs.length - 1 ? "Replay" : "Play"; } }
+  function toggle() { if (S.playing) { pause(); } else { play(); } }
+
+  B.on(function (x) {
+    var v = x.view, svgs = x.heavy && x.heavy.svgs;
+    if (!v || v.kind !== "scene-card" || !svgs || !svgs.length) { app.textContent = ""; app.appendChild(el("p", "note", "No scene was received.")); return B.fit(); }
+    clearTimeout(S.timer);
+    S.view = v; S.svgs = svgs; S.i = -1; S.speed = 1;
+    build(); go(0, true);
+    if (svgs.length > 1) { play(); } else { pause(); }
+  });
+})();
+</script></body></html>

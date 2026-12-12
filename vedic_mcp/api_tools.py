@@ -985,6 +985,29 @@ def bhavat_bhavam(house: int = 0, chart: str = "D1", natal_datetime_iso: str = "
     return _run(go)
 
 
+def show_scene(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0, script: str = "",
+               style: str = "north", theme: str = "midnight", colors: str = "", speed: float = 1.0, token: str = "",
+               request: gr.Request = None) -> str:
+    """Play a scripted sequence of charts as a card in the chat. You write the script; the server draws and checks every frame. Use it to rotate a chart (lagna, Moon, house, bhavat bhavam), compare D1/D9, sweep transits, step through dasha periods, or build a chart up layer by layer.
+
+    Args:
+        natal_datetime_iso: Birth moment with UTC offset. Empty = saved profile.
+        natal_latitude: Birth latitude, decimal degrees.
+        natal_longitude: Birth longitude, decimal degrees.
+        script: JSON list of steps, up to 24 frames in all. Each step is an object with "do" = chart | rotate | compare | sweep | dasha | reveal | pause. Fields: chart{charts,reference,layers,planets,when,lines}; rotate{refs:["moon","house:7","bhavat:7","Jupiter"]}; compare{charts:"D1,D9"}; sweep{from,to,frames}; dasha{level:"maha"|"antar",frames}; reveal{lines}; pause{seconds}. On any step: caption (text), seconds, transition (fade|slide|flip|zoom|none), highlight (["Jupiter","transit:Saturn","house:7","sign:Leo"]), zoom (same tokens), style. Example: [{"do":"chart","highlight":["Jupiter"]},{"do":"rotate","refs":["house:7"],"transition":"flip"}]
+        style: north (default), south or wheel.
+        theme: midnight (default), parchment, mono or neon.
+        colors: Optional JSON of planet colours, e.g. {"Saturn":"#8da2ff"}.
+        speed: Playback speed, 0.25 to 4 (default 1). The viewer can change it.
+        token: Leave empty when signed in; otherwise your private token.
+    """
+    def go():
+        from vedic_mcp import cards
+        return cards.scene_payload(natal_datetime_iso, natal_latitude, natal_longitude, script, style, theme, colors, speed,
+                                   token, request)
+    return _run(go)
+
+
 def show_chart(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
                charts: str = "D1", style: str = "north", reference: str = "lagna", when_iso: str = "",
                layers: str = "natal,transit,retro", planets: str = "", token: str = "",
@@ -1100,7 +1123,7 @@ def show_strength(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
     return _run(go)
 
 
-for _name in ("show_transits", "show_dasha", "show_today", "show_strength"):
+for _name in ("show_transits", "show_dasha", "show_today", "show_strength", "show_scene"):
     globals()[_name]._mcp_meta = _widget.tool_meta(_name)
 
 
@@ -1112,7 +1135,7 @@ TOOLS = [outlook, apply_video, health, planet_positions, transit_now, chart_data
          shadbala, ashtakavarga, yoga_analysis, arudha_analysis, nakshatra_analysis, spiritual_analysis,
          upaya_analysis, panchanga, muhurta, prashna,
          save_profile, my_profile, my_updates, forget_me, report_issue, issue_log, chart_layouts, render_chart, render_chart_image, bhavat_bhavam, show_chart,
-         show_transits, show_dasha, show_today, show_strength]
+         show_transits, show_dasha, show_today, show_strength, show_scene]
 
 
 def _inputs(fn):
