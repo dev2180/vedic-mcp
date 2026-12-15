@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dev2180/vedic-mcp",
+  "description": "Vedic astrology (Jyotish) MCP server: charts, dashas, transits and panchanga for AI assistants.",
+  "repository": {
+    "url": "https://github.com/dev2180/vedic-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://dev2180-vedic-mcp-space.hf.space/mcp"
+    }
+  ]
+}
