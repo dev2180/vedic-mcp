@@ -1040,7 +1040,7 @@ show_chart._mcp_meta = _widget.tool_meta("show_chart")
 
 
 def show_transits(natal_datetime_iso: str = "", natal_latitude: float = 0.0, natal_longitude: float = 0.0,
-                  start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1", frames: int = 90,
+                  start_date: str = "", end_date: str = "", planets: str = "", chart: str = "D1", frames: int = 0,
                   mode: str = "overlay", style: str = "north", layers: str = "", token: str = "",
                   request: gr.Request = None) -> str:
     """Play the transits as an animation card inside the chat: planets moving over the birth chart, with play, speed and scrubber.
@@ -1053,7 +1053,7 @@ def show_transits(natal_datetime_iso: str = "", natal_latitude: float = 0.0, nat
         end_date: Window end; empty = 120 days after the start (up to 3660; 90 with the Moon).
         planets: Comma list, e.g. "Saturn,Jupiter". Empty = Sun, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.
         chart: Divisional chart shown first: D1 (default), D9 or D10 or any other single chart.
-        frames: Frames, 2 to 700 (default 90).
+        frames: 0 (default) = one frame per day (every 6 hours with the Moon), so the day buttons show exactly that day; or 2 to 700.
         mode: overlay (default), natal or transit.
         style: north (default), south or wheel.
         layers: Comma list to switch on: lines, lines_transit, lines_natal, nakshatra, degrees.

@@ -17,7 +17,7 @@ from vedic_mcp import api_tools, cards, widget  # noqa: E402
 BIRTH = dict(natal_datetime_iso="2001-07-15T09:20:00+05:30", natal_latitude=28.6139, natal_longitude=77.2090)
 CHROME = "/usr/bin/google-chrome"
 CALLS = {
-    "show_transits": dict(**BIRTH, start_date="2026-12-10", end_date="2027-02-10", frames=40),
+    "show_transits": dict(**BIRTH, start_date="2026-12-10", end_date="2027-02-10"),
     "show_dasha": dict(**BIRTH, when_iso="2026-12-10T12:00:00+05:30"),
     "show_today": dict(**BIRTH, when_iso="2026-12-10T12:00:00+05:30", latitude=28.61, longitude=77.21, place="New Delhi"),
     "show_strength": dict(**BIRTH),

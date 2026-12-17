@@ -229,13 +229,19 @@ th{color:var(--dim);font-weight:400;font-size:12px}.dot{display:inline-block;wid
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#101845;border:1px solid var(--g);color:var(--g);
 padding:9px 18px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none;max-width:90vw;text-align:center}
 #err{color:#ff9e9e;text-align:center;padding:30px}#err:empty{display:none}.foot{color:var(--dim);font-size:12px;text-align:center;margin:10px 0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;position:sticky;top:0;z-index:5;padding:6px 4px;margin:-4px -4px 4px;background:rgba(10,14,40,.94);border-radius:12px}
+.bar button{min-height:44px;min-width:84px;font-weight:700}.bar label{color:var(--dim);font-size:14px;display:flex;gap:6px;align-items:center}.bar input{width:110px}
+.dayrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}.dmid{flex:1;min-width:0;text-align:center}
+#dn{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+button.sq{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;min-height:56px;padding:2px 8px;border-radius:14px;font-size:26px;line-height:1}
+button.sq small{font-size:11px;letter-spacing:.02em;margin-top:2px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .k{color:var(--dim);font-size:12px;margin-bottom:4px}#pb button{padding:4px 9px;font-size:13px;opacity:.55}#pb button.on{opacity:1;background:rgba(232,200,114,.22);color:var(--ink)}
 </style></head><body><div class="wrap">
 <h1>Transit chart</h1><div class="sub" id="sub">loading…</div><div id="err"></div>
-<div class="grid"><div class="card"><div id="date">—</div><div id="cname"></div><svg id="ch" viewBox="-12 -12 424 424"></svg>
+<div class="grid"><div class="card"><div class="bar" id="bar"><button id="play">Pause</button><button id="rst">Restart</button><label>speed <input type="range" id="spd" min="1" max="10" value="4"></label></div><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the window"><div class="dayrow"><button class="sq" id="dm" aria-label="Back one day" title="Back one day (left arrow)">&#8249;<small>&minus;1 day</small></button><div class="dmid"><div id="date">—</div><div id="dn"></div></div><button class="sq" id="dp" aria-label="Forward one day" title="Forward one day (right arrow)">&#8250;<small>+1 day</small></button></div><div id="cname"></div><svg id="ch" viewBox="-12 -12 424 424"></svg>
 <div class="row" id="vb"></div><div class="row" id="mb"></div><div class="row" id="sb"></div><div class="row" id="lb"></div><div class="row" id="pb"></div><div class="row"><button id="nk">Nakshatra</button><button id="dg">Degrees</button></div>
-<input type="range" id="scrub" min="0" max="1000" value="0">
-<div class="row"><button id="play">Pause</button><button id="rst">Restart</button><label>speed <input type="range" id="spd" min="1" max="10" value="4"></label></div></div>
+</div>
 <div><div class="card"><div class="k" id="tk">TRANSITING PLANETS IN THIS CHART</div><table id="tbl"><thead><tr><th>Planet</th><th>Sign</th><th>House</th><th>From Moon</th><th>Nakshatra</th></tr></thead><tbody></tbody></table></div>
 <div class="card" style="margin-top:14px"><div class="k">EVENTS</div><div id="ev"></div></div></div></div>
 <div class="foot">Regular text = natal planets, bold = transiting, small R = retrograde. North diamond: house 1 is the top kite, houses run anticlockwise, the small number is the sign (1 = Aries). South grid: signs are fixed (Pisces top-left), the slash marks the lagna. Tap a planet chip to hide or show it; lines draw each planet's drishti (aspects). Sidereal (Lahiri), whole-sign.</div>
@@ -304,6 +310,8 @@ function toast(s){const x=$("toast");x.textContent=s;x.style.opacity=1;clearTime
 function draw(){pos=Math.max(0,Math.min(N-1,pos));const i=Math.min(N-1,Math.round(pos)),v=V[cur],lg=v.lagna,d1=V.D1;
  const span=(new Date(D.window.to)-new Date(D.window.from))/864e5;
  $("date").textContent=new Date(D.times[Math.min(N-1,Math.floor(pos))]).toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:span<40?"2-digit":undefined});
+ $("dn").textContent="day "+(Math.floor((new Date(D.times[Math.min(N-1,Math.floor(pos))])-new Date(D.window.from))/864e5)+1)+" of "+(Math.round((new Date(D.window.to)-new Date(D.window.from))/864e5)+1);
+ $("dm").disabled=pos<=0;$("dp").disabled=pos>=N-1;
  $("cname").textContent=cur+" "+v.name+" · "+v.topic+" · Lagna "+SG[lg]+" · "+(mode==="natal"?"natal":mode==="transit"?"transits only":"natal + transits");
  const items={},add=(k,it)=>{(items[k]=items[k]||[]).push(it)},linesOut=[];
  const wantLines=(set)=>L.lines==="both"||L.lines===set;
@@ -322,6 +330,13 @@ function draw(){pos=Math.max(0,Math.min(N-1,pos));const i=Math.min(N-1,Math.roun
  $("scrub").value=Math.round(pos/(N-1)*1000);
  D.events.forEach(e=>{const hit=new Date(e.t)<=new Date(D.times[i]);e.el.className=hit?"hit":"";if(hit&&!shown.has(e)){shown.add(e);if(playing)toast(e.text)}})}
 function tick(now){const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;if(playing){pos+=dt*(+$("spd").value)*(N/40)/2.2;if(pos>=N-1){pos=N-1;playing=false;$("play").textContent="Replay"}}draw();requestAnimationFrame(tick)}
+function stepDay(dir){playing=false;$("play").textContent=pos>=N-1&&dir>0?"Replay":"Play";lastNak={};
+ const cur_i=Math.min(N-1,Math.max(0,Math.round(pos))),t0=new Date(D.times[cur_i]).getTime(),want=t0+dir*864e5-36e5;let j=cur_i;
+ if(dir>0){j=cur_i+1;while(j<N-1&&new Date(D.times[j]).getTime()<want)j++}
+ else{j=cur_i-1;while(j>0&&new Date(D.times[j]).getTime()>t0+dir*864e5+36e5)j--}
+ pos=Math.max(0,Math.min(N-1,j));shown.clear();D.events.forEach(e=>{if(new Date(e.t)<=new Date(D.times[Math.round(pos)]))shown.add(e)})}
+$("dm").onclick=()=>stepDay(-1);$("dp").onclick=()=>stepDay(1);
+addEventListener("keydown",e=>{if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowRight"){e.preventDefault();stepDay(1)}else if(e.key==="ArrowLeft"){e.preventDefault();stepDay(-1)}else if(e.key===" "){e.preventDefault();$("play").click()}});
 $("play").onclick=()=>{if(pos>=N-1){pos=0;shown.clear()}playing=!playing;$("play").textContent=playing?"Pause":"Play"};
 $("rst").onclick=()=>{pos=0;shown.clear();lastNak={};playing=true;$("play").textContent="Pause"};
 $("scrub").oninput=e=>{pos=e.target.value/1000*(N-1);playing=false;$("play").textContent="Play"};

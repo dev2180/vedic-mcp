@@ -70,6 +70,8 @@ def transits_payload(**kw) -> dict:
         raise ValueError('chart must be ONE chart such as "D9"')
     mode, style, layers = kw.pop("mode", "overlay"), kw.pop("style", "north"), kw.pop("layers", "")
     charts = ",".join(dict.fromkeys(["D1", "D9", "D10", chart]))
+    if not kw.get("frames"):
+        kw["frames"] = 700      # the builder then makes one frame per day (every 6 hours with the Moon), up to this cap
     d = _data(api_tools.transit_animation_data(**kw, charts=charts))
     heavy = d["animation_data"]
     w = heavy["window"]
