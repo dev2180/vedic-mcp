@@ -66,6 +66,8 @@ TABLE: dict[str, tuple] = {
     "show_today": ("Show today's panchanga and planets in the chat", _R),
     "show_strength": ("Show planet strength in the chat", _R),
     "show_scene": ("Play a scripted chart sequence", _R),
+    "recursive_prashna": ("Predict the topic of a question (recursive prashna)", _R),
+    "transit_yogas": ("Yogas and doshas forming in the sky", _R),
 }
 
 # name -> (when to use it / what to use instead, example call). Birth details are left out of the examples: leave them
@@ -123,6 +125,8 @@ GUIDE: dict[str, tuple[str, str]] = {
     "show_dasha": ("The user wants to SEE their dasha periods: timeline card with today marked. For exact dates in data form use vimshottari_dasha.", "show_dasha()"),
     "show_today": ("'How is today?': card with panchanga and the planets against the birth chart. Pass the user's current latitude/longitude.", 'show_today(latitude=28.61, longitude=77.21, place="New Delhi")'),
     "show_scene": ("User wants a directed show: rotate, compare, sweep, dasha steps, highlights. You write the JSON script.", 'show_scene(script="[{\\"do\\":\\"chart\\"}]")'),
+    "recursive_prashna": ("Person has no chart: read this moment and place to predict what they will ask. Pass asked_house later.", "recursive_prashna(levels=3)"),
+    "transit_yogas": ("User asks what yogas or doshas (Vish, kartari, grahan) the current sky forms, and when they start or end.", "transit_yogas(days_back=3)"),
     "show_strength": ("The user wants to SEE planet strength: bars for shadbala and ashtakavarga. For the full numbers use shadbala or ashtakavarga.", "show_strength()"),
     "render_chart": ("Finished chart as SVG (north, south or wheel) with logic-checked placements. Show the svg as returned; do not redraw.", 'render_chart(style="north", charts="D10")'),
 }

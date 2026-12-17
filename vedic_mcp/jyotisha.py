@@ -241,6 +241,23 @@ def muhurta(activity="general", start_date="", days=7, lat=28.6139, lon=77.2090,
             "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation + traditional rules (labelled)"}}
 
 
+def recursive_prashna(when_iso="", lat=28.6139, lon=77.2090, depth=3, asked_house=0, weights="", tz_offset="+05:30", request=None) -> dict:
+    from vedic_mcp import prashna_rec
+    q = when_iso or _tr.iso(_tr.when_dt("", _tr.birth_tz("2000-01-01T00:00:00" + tz_offset)))
+    chart = engine.natal(q, lat, lon)
+    return {"recursive_prashna": {"moment": q, "latitude": lat, "longitude": lon, **prashna_rec.analyze(chart, int(depth), int(asked_house or 0), weights)},
+            "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation"}}
+
+
+def transit_yogas(when_iso="", days_back=3, days_forward=3, tz_offset="+05:30", request=None) -> dict:
+    from vedic_mcp import transit_yogas as ty
+    tz = _tr.birth_tz("2000-01-01T00:00:00" + tz_offset)
+    if not (0 <= float(days_back) <= 30 and 0 <= float(days_forward) <= 30):
+        raise ValueError("days_back and days_forward must be 0 to 30")
+    return {"transit_yogas": ty.scan(when_iso, tz, float(days_back), float(days_forward)),
+            "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation"}}
+
+
 def prashna(question_iso="", lat=28.6139, lon=77.2090, topic="general", tz_offset="+05:30", request=None) -> dict:
     q = question_iso or _tr.iso(_tr.when_dt("", _tr.birth_tz("2000-01-01T00:00:00" + tz_offset)))
     return {"prashna": _p2.prashna(q, lat, lon, topic), "meta": {"schema": "vedic-mcp/1.0", "layer": "calculation"}}

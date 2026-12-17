@@ -346,6 +346,15 @@ class Gate:
                               receive, send)
 
 
+async def openai_challenge(request):
+    """OpenAI's domain-verification token, served as plain text from the OPENAI_APPS_VERIFICATION_TOKEN Space variable."""
+    from starlette.responses import PlainTextResponse
+    tok = os.environ.get("OPENAI_APPS_VERIFICATION_TOKEN", "").strip()
+    if not tok or any(c in tok for c in "\r\n\t <>\"'"):
+        return PlainTextResponse("not found", status_code=404)
+    return PlainTextResponse(tok, headers={"cache-control": "no-store"})
+
+
 def attach(app) -> None:
     """Add the OAuth routes and the gate to Gradio's FastAPI app (call after launch)."""
     from starlette.middleware import Middleware
@@ -355,6 +364,7 @@ def attach(app) -> None:
         Route("/.well-known/oauth-protected-resource", protected_resource, methods=both),
         Route("/.well-known/oauth-protected-resource/mcp", protected_resource, methods=both),
         Route("/.well-known/oauth-authorization-server", server_metadata, methods=both),
+        Route("/.well-known/openai-apps-challenge", openai_challenge, methods=["GET"]),
         Route("/oauth/register", register, methods=["POST"]),
         Route("/oauth/authorize", authorize, methods=["GET"]),
         Route("/oauth/approve", approve, methods=["POST"]),
